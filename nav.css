@@ -27,3 +27,8 @@ body{font-family:Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif}
 body.ix-pad{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 body.ix-lock{overflow:hidden}
 @media(min-width:900px){.ix-nav{display:flex}.ix-bnav,#ixMenu{display:none}.ix-soc{display:inline-flex}body.ix-pad{padding-bottom:0}}
+
+/* خنثی‌کردن استایل‌های header و nav در style.css */
+header.ix-hd{display:block;padding:0}
+.ix-nav a,.ix-nav a[aria-current=page]{border-bottom:0}
+nav.ix-bnav{gap:0;flex-wrap:nowrap}
