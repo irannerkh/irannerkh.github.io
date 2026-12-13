@@ -4,6 +4,7 @@
 اجرا:            GH_TOKEN=... python bourse_push.py
 """
 import base64, gzip, json, os, sys, time, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 REPO = "irannerkh/irannerkh.github.io"
@@ -38,7 +39,7 @@ def collect():
             continue
         close, last, count, vol, value, y = (
             float(w.get(n) or 0) for n in ("pcl", "pdv", "ztt", "qtj", "qtc", "py"))
-        if not (vol and y):
+        if not (vol and y) or w["lva"][-1].isdigit():
             continue
         c = clients[k]
         bc, sc, bv, sv, bnv, snv = (float(c.get(n) or 0) for n in (
@@ -55,6 +56,90 @@ def collect():
             "bc": bc, "sc": sc, "bv": bv, "sv": sv, "nbv": bnv, "nsv": snv,
         }
     return out
+
+CACHE = "bourse_bars.json"
+
+def bars(k):
+    """کندل‌های روزانه با تعدیل افزایش سرمایه و سود: [پایانی، بیشترین، کمترین، حجم]"""
+    raw = rows(f"ClosingPrice/GetClosingPriceDailyList/{k}/120")
+    out, factor, newer = [], 1.0, None
+    for d in sorted(raw, key=lambda d: d["dEven"], reverse=True):
+        if not d["qTotTran5J"]:
+            continue
+        if newer and d["pClosing"]:
+            factor *= newer["priceYesterday"] / d["pClosing"] if newer["priceYesterday"] else 1
+        out.append([d["pClosing"] * factor / 10, d["priceMax"] * factor / 10,
+                    d["priceMin"] * factor / 10, d["qTotTran5J"]])
+        newer = d
+    return out[::-1]
+
+def load_bars(keys):
+    today = datetime.now(TEHRAN).strftime("%Y-%m-%d")
+    try:
+        cache = json.load(open(CACHE))
+    except (OSError, ValueError):
+        cache = {}
+    if cache.get("date") != today:
+        cache = {"date": today, "bars": {}}
+    missing = [k for k in keys if k not in cache["bars"]]
+    if missing:
+        print("دریافت تاریخچه", len(missing), "نماد (چند دقیقه)")
+        def one(k):
+            try:
+                return k, bars(k)
+            except Exception:
+                return k, None
+        with ThreadPoolExecutor(4) as pool:
+            cache["bars"].update({k: b for k, b in pool.map(one, missing) if b is not None})
+        json.dump(cache, open(CACHE, "w"))
+    return cache["bars"]
+
+def ema(x, n):
+    out = [x[0]]
+    for v in x[1:]:
+        out.append(out[-1] + 2 / (n + 1) * (v - out[-1]))
+    return out
+
+def rsi(x, n=14):
+    gain = loss = 0
+    out = [50]
+    for i in range(1, len(x)):
+        d = x[i] - x[i - 1]
+        step = min(i, n)
+        gain += (max(d, 0) - gain) / step
+        loss += (max(-d, 0) - loss) / step
+        out.append(100 - 100 / (1 + gain / loss) if loss else 100)
+    return out
+
+def technicals(stocks):
+    history = load_bars(list(stocks))
+    for k, s in stocks.items():
+        b = history.get(k) or []
+        past = b[:-1] if b and b[-1][3] == s["v"] else b
+        s["vr"] = None
+        if len(past) < 30:
+            continue
+        s["vavg"] = round(sum(x[3] for x in past[-30:]) / 30)
+        s["vr"] = round(s["v"] / s["vavg"], 2)
+        if len(past) < 50:
+            continue
+        full = past + [[s["c"], s["c"], s["c"], s["v"]]]
+        close = [x[0] for x in full]
+        r = rsi(close)
+        line = [a - c for a, c in zip(ema(close, 12), ema(close, 26))]
+        hist = [a - c for a, c in zip(line, ema(line, 9))]
+        n = len(close)
+        new = min(range(n - 10, n), key=close.__getitem__)
+        old = min(range(n - 40, n - 10), key=close.__getitem__)
+        s["sup"] = round(min(x[2] for x in past[-60:]))
+        s["res"] = round(max(x[1] for x in past[-20:]))
+        s["rsi"] = round(r[-1])
+        s["macd"] = hist[-1] > hist[-2]
+        s["div"] = close[new] < close[old] and r[new] > r[old] + 3
+        s["ma10"] = round(sum(close[-10:]) / 10)
+        s["ma20"] = round(sum(close[-20:]) / 20)
+        s["ma50"] = round(sum(close[-50:]) / 50)
+        s["ch5"] = round((close[-1] / close[-6] - 1) * 100, 1)
 
 def add_history(stocks):
     try:
@@ -74,7 +159,6 @@ def add_history(stocks):
     for k, s in stocks.items():
         days = [hist[d][k] for d in past if k in hist[d]][-30:]
         s["days"] = len(days)
-        s["vr"] = round(s["v"] / (sum(x[0] for x in days) / len(days)), 2) if len(days) >= 5 else None
         streak = 0
         for _, net in [*days, [s["v"], s["net"]]][::-1]:
             if net <= 0:
@@ -107,6 +191,7 @@ while True:
             for s in sorted(stocks.values(), key=lambda s: -s["val"])[:5]:
                 print(s["s"], s["p"], s["ch"], s["net"], s["pow"])
             break
+        technicals(stocks)
         add_history(stocks)
         push(json.dumps({"updated": datetime.now(TEHRAN).isoformat(timespec="seconds"),
                          "stocks": list(stocks.values())}, ensure_ascii=False, separators=(",", ":")))

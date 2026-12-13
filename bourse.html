@@ -23,8 +23,6 @@ dl div{display:flex;justify-content:space-between;gap:6px}
 dd{margin:0}
 .up{color:#3ecf8e}.dn{color:#ff6b6b}
 </style>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-MYPHGXXE44"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-MYPHGXXE44');</script>
 </head>
 <body>
 <main>
@@ -33,14 +31,14 @@ dd{margin:0}
 <input id="q" placeholder="جست‌وجوی نماد">
 <div id="chips"></div>
 <select id="sort">
-<option value="score">بیشترین امتیاز جریان پول</option>
+<option value="score">بیشترین امتیاز هوشمند</option>
 <option value="net">بیشترین ورود پول</option>
 <option value="pow">بیشترین قدرت خریدار</option>
 <option value="vr">بیشترین حجم مشکوک</option>
 </select>
 <div class="mut" id="count"></div>
 <div id="list"></div>
-<p class="mut">امتیاز فقط از ورود پول، قدرت خریدار، حجم و استمرار ساخته می‌شود و تحلیل تکنیکال و حمایت در آن نیست. این صفحه توصیه خرید یا فروش نیست. منبع: TSETMC.</p>
+<p class="mut">امتیاز از ورود پول، قدرت خریدار، حجم، تکنیکال، حمایت و استمرار ساخته می‌شود. این صفحه توصیه خرید یا فروش نیست. منبع: TSETMC.</p>
 </main>
 <script>
 const URL_="https://raw.githubusercontent.com/irannerkh/irannerkh.github.io/data/bourse.json";
@@ -52,7 +50,9 @@ const F={
  "خرید سنگین حقیقی":s=>s.bpc>=1e8,
  "فروش سنگین حقوقی":s=>s.nsv>s.v*.3,
  "حجم مشکوک (۲ برابر)":s=>s.vr>=2,
- "ورود پول ۳ روز متوالی":s=>s.st>=3
+ "ورود پول ۳ روز متوالی":s=>s.st>=3,
+ "شکار سهم در کف":s=>bottom(s),
+ "واگرایی مثبت RSI":s=>s.div===true
 };
 let data=[],on=new Set();
 try{on=new Set(JSON.parse(localStorage.getItem("bf")||"[]").filter(k=>F[k]))}catch(e){}
@@ -68,10 +68,17 @@ function level(s){
  if(r>.08)return["متوسط","#5aa9ff"];
  return["ضعیف","#e8c547"];
 }
-// وزن‌ها: پول ۲۰، قدرت ۱۵، حجم ۱۵، استمرار ۱۵
+const near=s=>s.sup?(s.c-s.sup)/s.sup:null;
+function signs(s){
+ return[[s.net>0,"ورود پول حقیقی"],[s.pow>1,"برتری خریدار"],[s.vr>=1.2,"افزایش حجم"],[s.div,"واگرایی مثبت RSI"],[s.macd,"بهبود MACD"],[s.c>s.ma10,"بالاتر از میانگین ۱۰ روزه"]].filter(x=>x[0]).map(x=>x[1]);
+}
+// نزدیکی به کف به‌تنهایی کافی نیست: حداقل سه تأیید لازم است
+function bottom(s){return !!s.sup&&near(s)<=.07&&s.ch5<8&&signs(s).length>=3}
+// وزن‌ها: پول ۲۰، قدرت ۱۵، حجم ۱۵، تکنیکال ۲۰، حمایت ۱۵، استمرار ۱۵
 function score(s){
  let p=20*clamp(s.net/s.val/.3)+15*clamp((s.pow-1)/2)+(s.net>0&&s.vr?15*clamp((s.vr-1)/2):0)+15*clamp(s.st/5);
- return Math.round(p/65*100);
+ if(s.sup)p+=5*((s.c>s.ma20)+(s.macd===true)+(s.div===true)+(s.rsi>=30&&s.rsi<=55))+15*clamp(1-near(s)/.1);
+ return Math.round(p);
 }
 function draw(){
  const q=$("q").value.trim(),k=$("sort").value;
@@ -84,7 +91,7 @@ function draw(){
   d("ارزش معاملات",money(s.val))+d("تعداد معاملات",fa(s.tr))+d("حجم",fa(s.v))+d("حجم به میانگین",s.vr?fa(s.vr,1)+" برابر":"داده کافی نیست")+
   d("سرانه خرید (م.تومان)",fa(s.bpc/1e6,1))+d("سرانه فروش (م.تومان)",fa(s.spc/1e6,1))+
   d("خریداران حقیقی",fa(s.bc))+d("فروشندگان حقیقی",fa(s.sc))+d("خرید حقیقی",fa(s.bv))+d("فروش حقیقی",fa(s.sv))+
-  d("خرید حقوقی",fa(s.nbv))+d("فروش حقوقی",fa(s.nsv))+`</dl></details>`}).join("")||"<p>نمادی با این فیلترها پیدا نشد. یکی از فیلترها را بردارید.</p>";
+  d("خرید حقوقی",fa(s.nbv))+d("فروش حقوقی",fa(s.nsv))+(s.sup?d("حمایت (کف ۶۰ روز)",fa(s.sup))+d("مقاومت (سقف ۲۰ روز)",fa(s.res))+d("RSI",fa(s.rsi))+d("میانگین ۲۰ روزه",fa(s.ma20))+d("میانگین ۵۰ روزه",fa(s.ma50))+d("تغییر ۵ روزه",fa(s.ch5,1)+"٪"):d("تحلیل تکنیکال","تاریخچه کافی نیست"))+`</dl><p class="mut">نشانه‌ها: ${signs(s).join("، ")||"ندارد"}</p></details>`}).join("")||"<p>نمادی با این فیلترها پیدا نشد. یکی از فیلترها را بردارید.</p>";
 }
 for(const n in F){
  const b=document.createElement("button");
