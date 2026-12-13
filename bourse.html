@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بورس هوشمند: ورود پول حقیقی و حجم مشکوک | ایران نرخ</title>
+<meta name="description" content="فیلتر سهام بورس و فرابورس بر اساس ورود پول حقیقی، قدرت خریدار و حجم معاملات.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
+<link rel="stylesheet" href="nav.css">
+<style>
+body{margin:0;background:#0b1020;color:#eee8da;font:14px/1.7 Vazirmatn,Tahoma,sans-serif}
+main{max-width:760px;margin:auto;padding:14px 14px 90px}
+h1{color:#d9b45a;font-size:22px;margin:4px 0}
+.mut{color:#9aa3ba;font-size:12px}
+input,select,button{font:inherit;color:inherit;background:#151c33;border:1px solid #2b3452;border-radius:10px;padding:7px 11px}
+input,select{width:100%;box-sizing:border-box;margin:6px 0}
+#chips{display:flex;flex-wrap:wrap;gap:6px}
+button[aria-pressed=true]{background:#d9b45a;color:#0b1020;border-color:#d9b45a}
+details{border-bottom:1px solid #2b3452;padding:10px 0}
+summary{cursor:pointer;display:grid;grid-template-columns:1.3fr 1fr 1.2fr .6fr;gap:6px;align-items:center}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin:10px 0 0}
+dl div{display:flex;justify-content:space-between;gap:6px}
+dd{margin:0}
+.up{color:#3ecf8e}.dn{color:#ff6b6b}
+</style>
+</head>
+<body>
+<main>
+<h1>بورس هوشمند</h1>
+<div class="mut" id="stamp">در حال دریافت داده…</div>
+<input id="q" placeholder="جست‌وجوی نماد">
+<div id="chips"></div>
+<select id="sort">
+<option value="score">بیشترین امتیاز جریان پول</option>
+<option value="net">بیشترین ورود پول</option>
+<option value="pow">بیشترین قدرت خریدار</option>
+<option value="vr">بیشترین حجم مشکوک</option>
+</select>
+<div class="mut" id="count"></div>
+<div id="list"></div>
+<p class="mut">امتیاز فقط از ورود پول، قدرت خریدار، حجم و استمرار ساخته می‌شود و تحلیل تکنیکال و حمایت در آن نیست. این صفحه توصیه خرید یا فروش نیست. منبع: TSETMC.</p>
+</main>
+<script>
+const URL_="https://raw.githubusercontent.com/irannerkh/irannerkh.github.io/data/bourse.json";
+const F={
+ "ورود پول حقیقی":s=>s.net>0,
+ "خروج پول حقیقی":s=>s.net<0,
+ "ورود پول قوی":s=>level(s)[0]==="قوی",
+ "قدرت خریدار بالای ۱٫۵":s=>s.pow>=1.5,
+ "خرید سنگین حقیقی":s=>s.bpc>=1e8,
+ "فروش سنگین حقوقی":s=>s.nsv>s.v*.3,
+ "حجم مشکوک (۲ برابر)":s=>s.vr>=2,
+ "ورود پول ۳ روز متوالی":s=>s.st>=3
+};
+let data=[],on=new Set();
+try{on=new Set(JSON.parse(localStorage.getItem("bf")||"[]").filter(k=>F[k]))}catch(e){}
+const $=id=>document.getElementById(id);
+const fa=(n,d=0)=>n==null?"—":n.toLocaleString("fa-IR",{maximumFractionDigits:d});
+const money=n=>fa(n/1e9,1)+" میلیارد";
+const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const clamp=x=>Math.max(0,Math.min(1,x));
+function level(s){
+ const r=s.net/s.val;
+ if(s.net<0)return["خروج پول","#ff6b6b"];
+ if(r>.2&&s.pow>=1.5)return["قوی","#3ecf8e"];
+ if(r>.08)return["متوسط","#5aa9ff"];
+ return["ضعیف","#e8c547"];
+}
+// وزن‌ها: پول ۲۰، قدرت ۱۵، حجم ۱۵، استمرار ۱۵
+function score(s){
+ let p=20*clamp(s.net/s.val/.3)+15*clamp((s.pow-1)/2)+(s.net>0&&s.vr?15*clamp((s.vr-1)/2):0)+15*clamp(s.st/5);
+ return Math.round(p/65*100);
+}
+function draw(){
+ const q=$("q").value.trim(),k=$("sort").value;
+ const rows=data.filter(s=>(!q||s.s.includes(q)||s.n.includes(q))&&[...on].every(n=>F[n](s))).sort((a,b)=>(b[k]??-1e18)-(a[k]??-1e18));
+ $("count").textContent=fa(rows.length)+" نماد"+(rows.length>100?" (۱۰۰ مورد اول)":"");
+ $("list").innerHTML=rows.slice(0,100).map(s=>{
+  const [l,c]=level(s),d=(a,b)=>`<div><dt class="mut">${a}</dt><dd>${b}</dd></div>`;
+  return `<details><summary><b>${esc(s.s)}</b><span class="${s.ch<0?"dn":"up"}" dir="ltr">${fa(s.ch,2)}٪</span><span style="color:${c}">${l}</span><b>${fa(s.score)}</b></summary><div class="mut">${esc(s.n)}</div><dl>`+
+  d("قیمت آخر",fa(s.p))+d("قیمت پایانی",fa(s.c))+d("خالص پول حقیقی",money(s.net))+d("قدرت خریدار",fa(s.pow,2))+
+  d("ارزش معاملات",money(s.val))+d("تعداد معاملات",fa(s.tr))+d("حجم",fa(s.v))+d("حجم به میانگین",s.vr?fa(s.vr,1)+" برابر":"داده کافی نیست")+
+  d("سرانه خرید (م.تومان)",fa(s.bpc/1e6,1))+d("سرانه فروش (م.تومان)",fa(s.spc/1e6,1))+
+  d("خریداران حقیقی",fa(s.bc))+d("فروشندگان حقیقی",fa(s.sc))+d("خرید حقیقی",fa(s.bv))+d("فروش حقیقی",fa(s.sv))+
+  d("خرید حقوقی",fa(s.nbv))+d("فروش حقوقی",fa(s.nsv))+`</dl></details>`}).join("")||"<p>نمادی با این فیلترها پیدا نشد. یکی از فیلترها را بردارید.</p>";
+}
+for(const n in F){
+ const b=document.createElement("button");
+ b.textContent=n;b.setAttribute("aria-pressed",on.has(n));
+ b.onclick=()=>{on.has(n)?on.delete(n):on.add(n);b.setAttribute("aria-pressed",on.has(n));
+  try{localStorage.setItem("bf",JSON.stringify([...on]))}catch(e){}draw()};
+ $("chips").append(b);
+}
+$("q").oninput=$("sort").onchange=draw;
+async function load(){
+ try{
+  const r=await fetch(URL_+"?t="+Date.now());
+  if(!r.ok)throw 0;
+  const j=await r.json();
+  data=j.stocks;data.forEach(s=>s.score=score(s));
+  $("stamp").textContent="آخرین به‌روزرسانی: "+new Date(j.updated).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"});
+  draw();
+ }catch(e){
+  $("stamp").textContent=data.length?"ارتباط قطع است؛ داده قبلی نمایش داده می‌شود.":"هنوز داده‌ای دریافت نشده است. کمی بعد دوباره باز کنید.";
+ }
+}
+load();setInterval(load,300000);
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
