@@ -7,7 +7,7 @@ import base64, gzip, json, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 
 REPO = "irannerkh/irannerkh.github.io"
-BASE = "http://old.tsetmc.com/tsev2/data/"
+BASE = "https://cdn.tsetmc.com/api/"
 HIST = "bourse_history.json"
 TEHRAN = timezone(timedelta(hours=3, minutes=30))
 
@@ -22,27 +22,32 @@ def get(url):
 def fix(s):
     return s.replace("ي", "ی").replace("ك", "ک").strip()
 
+def rows(path):
+    j = json.loads(get(BASE + path))
+    return next(v for v in j.values() if isinstance(v, list))
+
 def collect():
-    watch = get(BASE + "MarketWatchInit.aspx?h=0&r=0").split("@")[2]
-    clients = {}
-    for row in get(BASE + "ClientTypeAll.aspx").split(";"):
-        f = row.split(",")
-        if len(f) >= 9:
-            clients[f[0]] = [float(x) for x in f[1:9]]
+    papers = "".join(f"&paperTypes%5B{i}%5D={i + 1}" for i in range(9))
+    watch = rows("ClosingPrice/GetMarketWatch?market=0&industrialGroup=" + papers
+                 + "&showTraded=false&withBestLimits=false&hEven=0&RefID=0")
+    clients = {str(c["insCode"]): c for c in rows("ClientType/GetClientTypeAll")}
     out = {}
-    for row in watch.split(";"):
-        f = row.split(",")
-        if len(f) < 23 or f[22] not in ("300", "303", "309") or f[0] not in clients:
+    for w in watch:
+        k = str(w["insCode"])
+        if w.get("yVal") not in (300, 303, 309) or k not in clients:
             continue
-        close, last, count, vol, value, y = (float(f[i] or 0) for i in (6, 7, 8, 9, 10, 13))
-        # حقیقی/حقوقی: تعداد خرید، سپس حجم خرید، تعداد فروش، حجم فروش
-        bc, _, bv, bnv, sc, _, sv, snv = clients[f[0]]
+        close, last, count, vol, value, y = (
+            float(w.get(n) or 0) for n in ("pcl", "pdv", "ztt", "qtj", "qtc", "py"))
         if not (vol and y):
             continue
+        c = clients[k]
+        bc, sc, bv, sv, bnv, snv = (float(c.get(n) or 0) for n in (
+            "buy_CountI", "sell_CountI", "buy_I_Volume", "sell_I_Volume",
+            "buy_N_Volume", "sell_N_Volume"))
         buy_pc = bv / bc * close / 10 if bc else 0   # تومان
         sell_pc = sv / sc * close / 10 if sc else 0
-        out[f[0]] = {
-            "s": fix(f[2]), "n": fix(f[3]), "p": last / 10, "c": close / 10,
+        out[k] = {
+            "s": fix(w["lva"]), "n": fix(w["lvc"]), "p": last / 10, "c": close / 10,
             "ch": round((last - y) / y * 100, 2), "v": vol, "val": value / 10, "tr": count,
             "net": round((bv - sv) * close / 10),
             "pow": round(buy_pc / sell_pc, 2) if sell_pc else None,
