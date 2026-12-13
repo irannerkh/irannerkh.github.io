@@ -69,7 +69,7 @@ def bars(k):
         if newer and d["pClosing"]:
             factor *= newer["priceYesterday"] / d["pClosing"] if newer["priceYesterday"] else 1
         out.append([d["pClosing"] * factor / 10, d["priceMax"] * factor / 10,
-                    d["priceMin"] * factor / 10, d["qTotTran5J"]])
+                    d["priceMin"] * factor / 10, d["qTotTran5J"], d["dEven"]])
         newer = d
     return out[::-1]
 
@@ -174,6 +174,67 @@ def add_history(stocks):
             streak += 1
         s["st"] = streak
 
+SIGNALS = "bourse_signals.json"
+FEE = 1.25  # کارمزد تقریبی خرید و فروش، درصد
+
+def clamp(x):
+    return max(0, min(1, x))
+
+def score(s):
+    p = (20 * clamp(s["net"] / s["val"] / .3) + 15 * clamp(((s["pow"] or 0) - 1) / 2)
+         + (15 * clamp((s["vr"] - 1) / 2) if s["net"] > 0 and s["vr"] else 0) + 15 * clamp(s["st"] / 5))
+    if s.get("sup"):
+        p += (5 * ((s["c"] > s["ma20"]) + s["macd"] + s["div"] + (30 <= s["rsi"] <= 55))
+              + 15 * clamp(1 - (s["c"] - s["sup"]) / s["sup"] / .1))
+    return int(p + .5)
+
+def reasons(s):
+    tests = [(s["net"] > 0, "ورود پول حقیقی"), ((s["pow"] or 0) > 1, "برتری خریدار"),
+             ((s["vr"] or 0) >= 1.2, "افزایش حجم"), (s.get("div"), "واگرایی مثبت RSI"),
+             (s.get("macd"), "بهبود MACD"), (s["c"] > s.get("ma10", s["c"]), "بالاتر از میانگین ۱۰ روزه")]
+    return [t for ok, t in tests if ok]
+
+def evaluate(sig, b):
+    """ورود: قیمت پایانی اولین روز معاملاتی بعد از سیگنال. بازده خالص پس از کارمزد"""
+    after = [x for x in b if x[4] > sig["d"]]
+    if not after:
+        return
+    c, high, low = after[0][:3]
+    before = [x for x in b if x[4] <= sig["d"]]
+    # قیمت ثابت و مثبت یعنی صف خرید قفل بوده و خرید ممکن نبوده است
+    if high == low and before and c > before[-1][0] * 1.015:
+        sig["locked"] = True
+        return
+    sig["ret"] = {str(n): round((after[n][0] / c - 1) * 100 - FEE, 2) for n in (3, 5, 10, 20) if len(after) > n}
+
+def signals(stocks):
+    try:
+        data = json.load(open(SIGNALS))
+    except FileNotFoundError:
+        data = {"checked": "", "list": []}
+    now = datetime.now(TEHRAN)
+    today = int(now.strftime("%Y%m%d"))
+    traded = os.path.exists(HIST) and now.strftime("%Y-%m-%d") in json.load(open(HIST))
+    if traded and now.hour >= 13 and all(x["d"] != today for x in data["list"]):
+        good = [(score(s), k, s) for k, s in stocks.items() if s["val"] >= 5e9 and s["net"] > 0]
+        for sc, k, s in sorted(good, key=lambda x: -x[0])[:5]:
+            if sc < 60:
+                break
+            data["list"].append({"d": today, "time": now.strftime("%H:%M"), "k": k, "score": sc,
+                                 "why": reasons(s), "ret": {}, **{n: s.get(n) for n in (
+                                     "s", "c", "ch", "net", "pow", "vr", "sup", "res", "rsi")}})
+    stamp = now.strftime("%Y-%m-%d-") + ("pm" if now.hour >= 13 else "am")
+    if data["checked"] != stamp:
+        for sig in data["list"]:
+            if "20" not in sig["ret"] and not sig.get("locked"):
+                try:
+                    evaluate(sig, bars(sig["k"]))
+                except Exception as e:
+                    print("خطای ارزیابی", sig["s"], e)
+        data["checked"] = stamp
+    json.dump(data, open(SIGNALS, "w"), ensure_ascii=False)
+    return data["list"]
+
 def push(payload):
     api = f"https://api.github.com/repos/{REPO}/contents/bourse.json"
     head = {"Authorization": "Bearer " + os.environ["GH_TOKEN"], "User-Agent": "bourse-push"}
@@ -202,7 +263,7 @@ while True:
         technicals(stocks)
         add_history(stocks)
         push(json.dumps({"updated": datetime.now(TEHRAN).isoformat(timespec="seconds"),
-                         "stocks": list(stocks.values())}, ensure_ascii=False, separators=(",", ":")))
+                         "stocks": list(stocks.values()), "signals": signals(stocks)}, ensure_ascii=False, separators=(",", ":")))
         print("ارسال شد:", len(stocks), datetime.now(TEHRAN).strftime("%H:%M"))
     except Exception as e:
         print("خطا:", e)

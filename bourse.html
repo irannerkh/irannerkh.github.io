@@ -10,6 +10,7 @@
 <style>
 body{margin:0;background:#0b1020;color:#eee8da;font:14px/1.7 Vazirmatn,Tahoma,sans-serif}
 main{max-width:760px;margin:auto;padding:14px 14px 90px}
+h2{color:#d9b45a;font-size:17px;margin:14px 0 4px}
 h1{color:#d9b45a;font-size:22px;margin:4px 0}
 .mut{color:#9aa3ba;font-size:12px}
 input,select,button{font:inherit;color:inherit;background:#151c33;border:1px solid #2b3452;border-radius:10px;padding:7px 11px}
@@ -23,13 +24,15 @@ dl div{display:flex;justify-content:space-between;gap:6px}
 dd{margin:0}
 .up{color:#3ecf8e}.dn{color:#ff6b6b}
 </style>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-MYPHGXXE44"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-MYPHGXXE44');</script>
 </head>
 <body>
 <main>
 <h1>بورس هوشمند</h1>
 <div class="mut" id="stamp">در حال دریافت داده…</div>
+<h2>فرصت‌های منتخب امروز</h2>
+<div id="picks" class="mut">—</div>
+<details><summary style="display:list-item">آرشیو و عملکرد سیگنال‌ها</summary><div id="perf"></div></details>
+<h2>اسکنر بازار</h2>
 <input id="q" placeholder="جست‌وجوی نماد">
 <div id="chips"></div>
 <select id="sort">
@@ -85,6 +88,15 @@ function score(s){
  if(s.sup)p+=5*((s.c>s.ma20)+(s.macd===true)+(s.div===true)+(s.rsi>=30&&s.rsi<=55))+15*clamp(1-near(s)/.1);
  return Math.round(p);
 }
+const day=d=>new Date(String(d).replace(/(....)(..)(..)/,"$1-$2-$3T12:00")).toLocaleDateString("fa-IR");
+const grade=n=>n>=85?"بسیار جذاب":n>=70?"جذاب":"نیازمند بررسی";
+function archive(list){
+ const last=Math.max(0,...list.map(x=>x.d));
+ $("picks").innerHTML=list.filter(x=>x.d===last).map(x=>`<details><summary><b>${esc(x.s)}</b><span dir="ltr">${fa(x.ch,2)}٪</span><span>${grade(x.score)}</span><b>${fa(x.score)}</b></summary><p>قیمت پایانی ${fa(x.c)}، پول حقیقی ${money(x.net)}، قدرت خریدار ${fa(x.pow,2)}، حجم ${fa(x.vr,1)} برابر، RSI ${fa(x.rsi)}<br>حمایت ${fa(x.sup)}، مقاومت ${fa(x.res)}<br>دلیل انتخاب: ${x.why.join("، ")}<br><span class="mut">تحلیل: ${day(x.d)} ساعت ${x.time}</span></p></details>`).join("")||"هنوز نمادی انتخاب نشده است.";
+ const stats=[3,5,10,20].map(n=>{const r=list.map(x=>x.ret[n]).filter(v=>v!=null);
+  return `<p>${fa(n)} روزه: `+(r.length?`${fa(r.length)} سیگنال، ${fa(100*r.filter(v=>v>0).length/r.length)}٪ سودده، میانگین <span dir="ltr">${fa(r.reduce((a,b)=>a+b,0)/r.length,2)}٪</span>`:"هنوز نتیجه‌ای نیست")+"</p>"}).join("");
+ $("perf").innerHTML=stats+list.slice().reverse().slice(0,60).map(x=>`<p>${day(x.d)}، <b>${esc(x.s)}</b>، امتیاز ${fa(x.score)}، قیمت ${fa(x.c)}<br><span class="mut">${x.locked?"صف خرید قفل بود؛ قابل خرید نبود":[3,5,10,20].map(n=>fa(n)+" روزه: "+(x.ret[n]==null?"—":fa(x.ret[n],1)+"٪")).join(" | ")}</span></p>`).join("")+`<p class="mut">ورود با قیمت پایانی روز بعد و با کسر حدود ۱٫۲۵٪ کارمزد.</p>`;
+}
 function draw(){
  const q=$("q").value.trim(),k=$("sort").value;
  const rows=data.filter(s=>(!q||s.s.includes(q)||s.n.includes(q))&&[...on].every(n=>F[n](s))).sort((a,b)=>(b[k]??-1e18)-(a[k]??-1e18));
@@ -96,7 +108,7 @@ function draw(){
   d("ارزش معاملات",money(s.val))+d("تعداد معاملات",fa(s.tr))+d("حجم",fa(s.v))+d("حجم به میانگین",s.vr?fa(s.vr,1)+" برابر":"داده کافی نیست")+
   d("سرانه خرید (م.تومان)",fa(s.bpc/1e6,1))+d("سرانه فروش (م.تومان)",fa(s.spc/1e6,1))+
   d("خریداران حقیقی",fa(s.bc))+d("فروشندگان حقیقی",fa(s.sc))+d("خرید حقیقی",fa(s.bv))+d("فروش حقیقی",fa(s.sv))+
-  d("خرید حقوقی",fa(s.nbv))+d("فروش حقوقی",fa(s.nsv))+(s.sup?d("حمایت (کف ۶۰ روز)",fa(s.sup))+d("حمایت نوسانی",fa(s.swing))+d("مقاومت (سقف ۲۰ روز)",fa(s.res))+d("RSI",fa(s.rsi))+d("میانگین ۲۰ روزه",fa(s.ma20))+d("میانگین ۵۰ روزه",fa(s.ma50))+d("تغییر ۵ روزه",fa(s.ch5,1)+"٪"):d("تحلیل تکنیکال","تاریخچه کافی نیست"))+`</dl><p class="mut">نشانه‌ها: ${signs(s).join("، ")||"ندارد"}</p></details>`}).join("")||"<p>نمادی با این فیلترها پیدا نشد. یکی از فیلترها را بردارید.</p>";
+  d("خرید حقوقی",fa(s.nbv))+d("فروش حقوقی",fa(s.nsv))+(s.sup?d("حمایت (کف ۶۰ روز)",fa(s.sup))+d("حمایت نوسانی",fa(s.swing))+d("مقاومت (سقف ۲۰ روز)",fa(s.res))+d("RSI",fa(s.rsi))+d("میانگین ۲۰ روزه",fa(s.ma20))+d("میانگین ۵۰ روزه",fa(s.ma50))+d("تغییر ۵ روزه",fa(s.ch5,1)+"٪"):d("تحلیل تکنیکال","تاریخچه کافی نیست"))+`</dl>${s.nsv>s.v*.3?"<p class=dn>هشدار: فروش حقوقی سنگین است.</p>":""}<p class="mut">نشانه‌ها: ${signs(s).join("، ")||"ندارد"}</p></details>`}).join("")||"<p>نمادی با این فیلترها پیدا نشد. یکی از فیلترها را بردارید.</p>";
 }
 for(const n in F){
  const b=document.createElement("button");
@@ -111,7 +123,7 @@ async function load(){
   const r=await fetch(URL_+"?t="+Date.now());
   if(!r.ok)throw 0;
   const j=await r.json();
-  data=j.stocks;data.forEach(s=>s.score=score(s));
+  data=j.stocks;data.forEach(s=>s.score=score(s));archive(j.signals||[]);
   $("stamp").textContent="آخرین به‌روزرسانی: "+new Date(j.updated).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"});
   draw();
  }catch(e){
