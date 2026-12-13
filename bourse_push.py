@@ -3,7 +3,7 @@
 تست بدون ارسال:  python bourse_push.py --test
 اجرا:            GH_TOKEN=... python bourse_push.py
 """
-import base64, gzip, json, os, sys, time, urllib.request, urllib.error
+import base64, gzip, http.client, json, os, sys, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -12,13 +12,23 @@ BASE = "https://cdn.tsetmc.com/api/"
 HIST = "bourse_history.json"
 TEHRAN = timezone(timedelta(hours=3, minutes=30))
 
+def fetch(req):
+    """تا ۳ بار تلاش؛ قطعی لحظه‌ای و خطای 502 کل چرخه را از بین نبرد"""
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    data = gzip.decompress(data)
+                return data
+        except (OSError, http.client.HTTPException) as e:
+            if i == 2 or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
+                raise
+            time.sleep(5 * (i + 1))
+
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept-Encoding": "gzip"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        data = r.read()
-        if r.headers.get("Content-Encoding") == "gzip":
-            data = gzip.decompress(data)
-    return data.decode("utf-8")
+    return fetch(req).decode("utf-8")
 
 def fix(s):
     return s.replace("ي", "ی").replace("ك", "ک").strip()
@@ -91,7 +101,7 @@ def load_bars(keys):
                 return k, None
         with ThreadPoolExecutor(4) as pool:
             cache["bars"].update({k: b for k, b in pool.map(one, missing) if b is not None})
-        json.dump(cache, open(CACHE, "w"))
+        save(CACHE, cache)
     return cache["bars"]
 
 def ema(x, n):
@@ -120,9 +130,12 @@ def swing_low(b, price):
 
 def technicals(stocks):
     history = load_bars(list(stocks))
+    today = int(datetime.now(TEHRAN).strftime("%Y%m%d"))
     for k, s in stocks.items():
         b = history.get(k) or []
-        past = b[:-1] if b and b[-1][3] == s["v"] else b
+        past = [x for x in b if x[4] < today]  # کندل ناقص امروز کنار می‌رود
+        if past and past[-1][3] == s["v"]:     # روز تعطیل: دیده‌بان همان روز قبل است
+            past = past[:-1]
         s["vr"] = None
         if len(past) < 30:
             continue
@@ -149,6 +162,12 @@ def technicals(stocks):
         s["ma50"] = round(sum(close[-50:]) / 50)
         s["ch5"] = round((close[-1] / close[-6] - 1) * 100, 1)
 
+def save(path, obj):
+    """نوشتن امن: اگر وسط کار برنامه بسته شود فایل خراب نمی‌شود"""
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False)
+    os.replace(path + ".tmp", path)
+
 def add_history(stocks):
     try:
         hist = json.load(open(HIST))
@@ -163,7 +182,7 @@ def add_history(stocks):
     if now.weekday() not in (3, 4) and now.hour >= 9 and not repeated:
         hist[today] = snap
         hist = {d: hist[d] for d in sorted(hist)[-31:]}
-        json.dump(hist, open(HIST, "w"))
+        save(HIST, hist)
     for k, s in stocks.items():
         days = [hist[d][k] for d in past if k in hist[d]][-30:]
         s["days"] = len(days)
@@ -196,7 +215,10 @@ def reasons(s):
 
 def evaluate(sig, b):
     """ورود: قیمت پایانی اولین روز معاملاتی بعد از سیگنال. بازده خالص پس از کارمزد"""
-    after = [x for x in b if x[4] > sig["d"]]
+    now = datetime.now(TEHRAN)
+    today = int(now.strftime("%Y%m%d"))
+    # تا قبل از ساعت ۱۳ کندل امروز هنوز کامل نیست
+    after = [x for x in b if x[4] > sig["d"] and (x[4] < today or now.hour >= 13)]
     if not after:
         return
     c, high, low = after[0][:3]
@@ -232,7 +254,7 @@ def signals(stocks):
                 except Exception as e:
                     print("خطای ارزیابی", sig["s"], e)
         data["checked"] = stamp
-    json.dump(data, open(SIGNALS, "w"), ensure_ascii=False)
+    save(SIGNALS, data)
     return data["list"]
 
 def push(payload):
@@ -240,15 +262,14 @@ def push(payload):
     head = {"Authorization": "Bearer " + os.environ["GH_TOKEN"], "User-Agent": "bourse-push"}
     sha = None
     try:
-        with urllib.request.urlopen(urllib.request.Request(api + "?ref=data", headers=head), timeout=30) as r:
-            sha = json.load(r)["sha"]
+        sha = json.loads(fetch(urllib.request.Request(api + "?ref=data", headers=head)))["sha"]
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
     body = {"message": "bourse", "branch": "data", "content": base64.b64encode(payload.encode()).decode()}
     if sha:
         body["sha"] = sha
-    urllib.request.urlopen(urllib.request.Request(api, json.dumps(body).encode(), head, method="PUT"), timeout=60)
+    fetch(urllib.request.Request(api, json.dumps(body).encode(), head, method="PUT"))
 
 while True:
     try:
