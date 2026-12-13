@@ -23,8 +23,6 @@ dl div{display:flex;justify-content:space-between;gap:6px}
 dd{margin:0}
 .up{color:#3ecf8e}.dn{color:#ff6b6b}
 </style>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-MYPHGXXE44"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-MYPHGXXE44');</script>
 </head>
 <body>
 <main>
@@ -54,6 +52,7 @@ const F={
  "حجم مشکوک (۲ برابر)":s=>s.vr>=2,
  "ورود پول ۳ روز متوالی":s=>s.st>=3,
  "شکار سهم در کف":s=>bottom(s),
+ "اصلاح تا حمایت":s=>pullback(s),
  "واگرایی مثبت RSI":s=>s.div===true
 };
 let data=[],on=new Set();
@@ -76,6 +75,8 @@ function signs(s){
 }
 // نزدیکی به کف به‌تنهایی کافی نیست: حداقل سه تأیید لازم است
 function bottom(s){return !!s.sup&&near(s)<=.07&&s.ch5<8&&signs(s).length>=3}
+// حداقل ۵٪ پایین‌تر از سقف ۲۰ روزه، تا ۷٪ بالای آخرین کف نوسانی و سه تأیید
+function pullback(s){return !!s.swing&&s.c<=s.res*.95&&s.c>=s.swing&&s.c<=s.swing*1.07&&s.ch5<8&&signs(s).length>=3}
 // وزن‌ها: پول ۲۰، قدرت ۱۵، حجم ۱۵، تکنیکال ۲۰، حمایت ۱۵، استمرار ۱۵
 function score(s){
  let p=20*clamp(s.net/s.val/.3)+15*clamp((s.pow-1)/2)+(s.net>0&&s.vr?15*clamp((s.vr-1)/2):0)+15*clamp(s.st/5);
@@ -93,7 +94,7 @@ function draw(){
   d("ارزش معاملات",money(s.val))+d("تعداد معاملات",fa(s.tr))+d("حجم",fa(s.v))+d("حجم به میانگین",s.vr?fa(s.vr,1)+" برابر":"داده کافی نیست")+
   d("سرانه خرید (م.تومان)",fa(s.bpc/1e6,1))+d("سرانه فروش (م.تومان)",fa(s.spc/1e6,1))+
   d("خریداران حقیقی",fa(s.bc))+d("فروشندگان حقیقی",fa(s.sc))+d("خرید حقیقی",fa(s.bv))+d("فروش حقیقی",fa(s.sv))+
-  d("خرید حقوقی",fa(s.nbv))+d("فروش حقوقی",fa(s.nsv))+(s.sup?d("حمایت (کف ۶۰ روز)",fa(s.sup))+d("مقاومت (سقف ۲۰ روز)",fa(s.res))+d("RSI",fa(s.rsi))+d("میانگین ۲۰ روزه",fa(s.ma20))+d("میانگین ۵۰ روزه",fa(s.ma50))+d("تغییر ۵ روزه",fa(s.ch5,1)+"٪"):d("تحلیل تکنیکال","تاریخچه کافی نیست"))+`</dl><p class="mut">نشانه‌ها: ${signs(s).join("، ")||"ندارد"}</p></details>`}).join("")||"<p>نمادی با این فیلترها پیدا نشد. یکی از فیلترها را بردارید.</p>";
+  d("خرید حقوقی",fa(s.nbv))+d("فروش حقوقی",fa(s.nsv))+(s.sup?d("حمایت (کف ۶۰ روز)",fa(s.sup))+d("حمایت نوسانی",fa(s.swing))+d("مقاومت (سقف ۲۰ روز)",fa(s.res))+d("RSI",fa(s.rsi))+d("میانگین ۲۰ روزه",fa(s.ma20))+d("میانگین ۵۰ روزه",fa(s.ma50))+d("تغییر ۵ روزه",fa(s.ch5,1)+"٪"):d("تحلیل تکنیکال","تاریخچه کافی نیست"))+`</dl><p class="mut">نشانه‌ها: ${signs(s).join("، ")||"ندارد"}</p></details>`}).join("")||"<p>نمادی با این فیلترها پیدا نشد. یکی از فیلترها را بردارید.</p>";
 }
 for(const n in F){
  const b=document.createElement("button");

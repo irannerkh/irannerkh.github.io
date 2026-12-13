@@ -111,6 +111,13 @@ def rsi(x, n=14):
         out.append(100 - 100 / (1 + gain / loss) if loss else 100)
     return out
 
+def swing_low(b, price):
+    """آخرین کف نوسانی زیر قیمت: کمترین قیمت بین ۵ روز قبل و ۵ روز بعد"""
+    for i in range(len(b) - 6, 4, -1):
+        if b[i][2] <= price and b[i][2] == min(x[2] for x in b[i - 5:i + 6]):
+            return round(b[i][2])
+    return None
+
 def technicals(stocks):
     history = load_bars(list(stocks))
     for k, s in stocks.items():
@@ -133,6 +140,7 @@ def technicals(stocks):
         old = min(range(n - 40, n - 10), key=close.__getitem__)
         s["sup"] = round(min(x[2] for x in past[-60:]))
         s["res"] = round(max(x[1] for x in past[-20:]))
+        s["swing"] = swing_low(past[-60:], s["c"])
         s["rsi"] = round(r[-1])
         s["macd"] = hist[-1] > hist[-2]
         s["div"] = close[new] < close[old] and r[new] > r[old] + 3
