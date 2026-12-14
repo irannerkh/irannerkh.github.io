@@ -23,6 +23,14 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin:10px 0 0}
 dl div{display:flex;justify-content:space-between;gap:6px}
 dd{margin:0}
 .up{color:#3ecf8e}.dn{color:#ff6b6b}
+#map{position:relative;height:min(75vh,620px);direction:ltr;overflow:hidden;border-radius:10px;background:#151c33}
+#map div{position:absolute;box-sizing:border-box;overflow:hidden;cursor:pointer;direction:rtl;text-align:center}
+#map .group{font-size:10px;line-height:16px;white-space:nowrap}
+#map .cell{border:1px solid #0b1020;display:flex;flex-direction:column;justify-content:center;font-size:10px;line-height:1.4}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden}
+.tops{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.top h3{font-size:13px;margin:10px 0 2px;color:#d9b45a}
+.top p{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:12px}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYPHGXXE44"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-MYPHGXXE44');</script>
@@ -31,6 +39,12 @@ dd{margin:0}
 <main>
 <h1>بورس هوشمند</h1>
 <div class="mut" id="stamp">در حال دریافت داده…</div>
+<h2>گزارش بازار</h2>
+<div id="report" class="mut">—</div>
+<h2>نقشه بازار</h2>
+<div class="mut"><button id="back" hidden>بازگشت به کل بازار</button> <span id="info"></span></div>
+<div id="map"></div>
+<p class="mut">اندازه هر خانه: ارزش معاملات امروز. رنگ: درصد تغییر آخرین قیمت.</p>
 <h2>فرصت‌های منتخب امروز</h2>
 <div id="picks" class="mut">—</div>
 <details><summary style="display:list-item">آرشیو و عملکرد سیگنال‌ها</summary><div id="perf"></div></details>
@@ -47,6 +61,7 @@ dd{margin:0}
 <div id="list"></div>
 <p class="mut">امتیاز از ورود پول، قدرت خریدار، حجم، تکنیکال، حمایت و استمرار ساخته می‌شود. این صفحه توصیه خرید یا فروش نیست. منبع: TSETMC.</p>
 </main>
+<script src="bourse_map.js"></script>
 <script>
 const URL_="https://raw.githubusercontent.com/irannerkh/irannerkh.github.io/data/bourse.json";
 const F={
@@ -127,7 +142,7 @@ async function load(){
   const j=await r.json();
   data=j.stocks;data.forEach(s=>s.score=score(s));archive(j.signals||[]);
   $("stamp").textContent="آخرین به‌روزرسانی: "+new Date(j.updated).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"});
-  draw();
+  draw();drawMarket(data);
  }catch(e){
   $("stamp").textContent=data.length?"ارتباط قطع است؛ داده قبلی نمایش داده می‌شود.":"هنوز داده‌ای دریافت نشده است. کمی بعد دوباره باز کنید.";
  }

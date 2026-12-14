@@ -162,6 +162,24 @@ def technicals(stocks):
         s["ma50"] = round(sum(close[-50:]) / 50)
         s["ch5"] = round((close[-1] / close[-6] - 1) * 100, 1)
 
+GROUPS = "bourse_groups.json"
+
+def add_groups(stocks):
+    """نام صنعت هر نماد از نقشه بازار TSETMC؛ در فایل کش می‌شود تا قطعی آن مشکلی نسازد"""
+    try:
+        cache = json.load(open(GROUPS, encoding="utf-8"))
+    except (OSError, ValueError):
+        cache = {}
+    if any(k not in cache for k in stocks):
+        try:
+            data = json.loads(get(BASE + "ClosingPrice/GetMarketMap?market=0&size=1920&sector=0&typeSelected=1&hEven=0"))
+            cache.update({str(r["insCode"]): fix(r["lSecVal"]) for r in data if r.get("lSecVal")})
+            save(GROUPS, cache)
+        except Exception as e:
+            print("خطای دریافت صنعت‌ها", e)
+    for k, s in stocks.items():
+        s["g"] = cache.get(k)
+
 def save(path, obj):
     """نوشتن امن: اگر وسط کار برنامه بسته شود فایل خراب نمی‌شود"""
     with open(path + ".tmp", "w", encoding="utf-8") as f:
@@ -278,9 +296,12 @@ while True:
             raise RuntimeError("داده‌ای دریافت نشد")
         if "--test" in sys.argv:
             print(len(stocks), "نماد")
+            add_groups(stocks)
+            print("دارای صنعت:", sum(1 for s in stocks.values() if s["g"]))
             for s in sorted(stocks.values(), key=lambda s: -s["val"])[:5]:
                 print(s["s"], s["p"], s["ch"], s["net"], s["pow"])
             break
+        add_groups(stocks)
         technicals(stocks)
         add_history(stocks)
         push(json.dumps({"updated": datetime.now(TEHRAN).isoformat(timespec="seconds"),
