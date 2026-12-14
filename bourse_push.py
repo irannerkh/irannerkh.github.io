@@ -37,6 +37,23 @@ def rows(path):
     j = json.loads(get(BASE + path))
     return next(v for v in j.values() if isinstance(v, list))
 
+# کد صنعت TSETMC (فیلد csv دیده‌بان بازار)
+SECTORS = dict(x.split(" ", 1) for x in (
+    "01 زراعت|10 زغال سنگ|11 نفت و گاز|13 کانه‌های فلزی|"
+    "14 سایر معادن|17 منسوجات|19 چرم|20 محصولات چوبی|"
+    "21 محصولات کاغذی|22 انتشار و چاپ|23 فرآورده‌های نفتی|25 لاستیک و پلاستیک|"
+    "27 فلزات اساسی|28 محصولات فلزی|29 ماشین‌آلات|31 دستگاه‌های برقی|"
+    "32 وسایل ارتباطی|33 ابزار پزشکی|34 خودرو|35 سایر تجهیزات حمل‌ونقل|"
+    "36 مبلمان|38 قند و شکر|39 چندرشته‌ای صنعتی|40 برق و گاز|"
+    "42 غذایی|43 دارویی|44 شیمیایی|45 پیمانکاری صنعتی|"
+    "46 تجارت عمده|47 خرده‌فروشی|49 کاشی و سرامیک|53 سیمان|"
+    "54 کانی غیرفلزی|55 هتل و رستوران|56 سرمایه‌گذاری‌ها|57 بانک‌ها|"
+    "58 سایر واسطه‌گری مالی|60 حمل‌ونقل|61 حمل‌ونقل آبی|64 مخابرات|"
+    "65 واسطه‌گری مالی|66 بیمه و بازنشستگی|67 فعالیت‌های کمکی مالی|70 انبوه‌سازی و املاک|"
+    "71 فعالیت‌های مهندسی|72 رایانه|73 اطلاعات و ارتباطات|74 خدمات فنی و مهندسی|"
+    "90 هنر و سرگرمی"
+).split("|"))
+
 def collect():
     papers = "".join(f"&paperTypes%5B{i}%5D={i + 1}" for i in range(9))
     watch = rows("ClosingPrice/GetMarketWatch?market=0&industrialGroup=" + papers
@@ -58,7 +75,7 @@ def collect():
         buy_pc = bv / bc * close / 10 if bc else 0   # تومان
         sell_pc = sv / sc * close / 10 if sc else 0
         out[k] = {
-            "s": fix(w["lva"]), "n": fix(w["lvc"]), "p": last / 10, "c": close / 10,
+            "s": fix(w["lva"]), "n": fix(w["lvc"]), "g": SECTORS.get(str(w.get("csv") or "").strip()), "p": last / 10, "c": close / 10,
             "ch": round((last - y) / y * 100, 2), "v": vol, "val": value / 10, "tr": count,
             "net": round((bv - sv) * close / 10),
             "pow": round(buy_pc / sell_pc, 2) if sell_pc else None,
@@ -161,24 +178,6 @@ def technicals(stocks):
         s["ma20"] = round(sum(close[-20:]) / 20)
         s["ma50"] = round(sum(close[-50:]) / 50)
         s["ch5"] = round((close[-1] / close[-6] - 1) * 100, 1)
-
-GROUPS = "bourse_groups.json"
-
-def add_groups(stocks):
-    """نام صنعت هر نماد از نقشه بازار TSETMC؛ در فایل کش می‌شود تا قطعی آن مشکلی نسازد"""
-    try:
-        cache = json.load(open(GROUPS, encoding="utf-8"))
-    except (OSError, ValueError):
-        cache = {}
-    if any(k not in cache for k in stocks):
-        try:
-            data = json.loads(get(BASE + "ClosingPrice/GetMarketMap?market=0&size=1920&sector=0&typeSelected=1&hEven=0"))
-            cache.update({str(r["insCode"]): fix(r["lSecVal"]) for r in data if r.get("lSecVal")})
-            save(GROUPS, cache)
-        except Exception as e:
-            print("خطای دریافت صنعت‌ها", e)
-    for k, s in stocks.items():
-        s["g"] = cache.get(k)
 
 def save(path, obj):
     """نوشتن امن: اگر وسط کار برنامه بسته شود فایل خراب نمی‌شود"""
@@ -296,12 +295,10 @@ while True:
             raise RuntimeError("داده‌ای دریافت نشد")
         if "--test" in sys.argv:
             print(len(stocks), "نماد")
-            add_groups(stocks)
             print("دارای صنعت:", sum(1 for s in stocks.values() if s["g"]))
             for s in sorted(stocks.values(), key=lambda s: -s["val"])[:5]:
                 print(s["s"], s["p"], s["ch"], s["net"], s["pow"])
             break
-        add_groups(stocks)
         technicals(stocks)
         add_history(stocks)
         push(json.dumps({"updated": datetime.now(TEHRAN).isoformat(timespec="seconds"),
