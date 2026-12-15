@@ -85,4 +85,5 @@ def main():
           "rows": sorted([r for r in rows if r["score"] >= 40], key=lambda r: -r["score"])})
     print("منتشر شد:", m)
 
-main()
+if __name__ == "__main__":
+    main()
