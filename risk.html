@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>هشدار اصلاح و خالی‌کردن سهم | ایران نرخ</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0B0E;color:#eee;font-family:Vazirmatn,sans-serif;line-height:1.9}
+main{max-width:640px;margin:auto;padding:16px}h1{color:#d4af37;font-size:1.4rem}
+.c{background:#16161b;border:1px solid #2a2a32;border-radius:14px;padding:14px;margin:12px 0}
+.big{font-size:2.4rem;font-weight:800}small{color:#999}a{color:#d4af37}
+</style></head><body><main>
+<a href="bourse.html">← بورس هوشمند</a>
+<h1>هشدار اصلاح و خالی‌کردن سهم</h1>
+<div id="m" class="c">در حال دریافت داده…</div>
+<div id="l"></div>
+<p><small>این نشانه‌ها احتمال ریسک را نشان می‌دهند، نه قصد فروشنده یا آینده قطعی را. توصیه خرید و فروش نیست. منبع: TSETMC.</small></p>
+</main>
+<script>
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const level=s=>s>=65?['خطر بالا','#ef4444']:s>=45?['احتیاط','#eab308']:['نشانه کم','#22c55e'];
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
+fetch('https://raw.githubusercontent.com/irannerkh/irannerkh.github.io/data/risk.json?t='+Date.now())
+.then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+ const m=document.getElementById('m'),k=d.market,[t,col]=level(k.score);m.textContent='';
+ el('div','وضعیت کل بازار: '+t,m).style.color=col;
+ el('div',fa(k.score)+' از ۱۰۰',m).className='big';
+ el('div',`منفی: ${fa(k.down)}٪ • زیر میانگین ۲۰ روزه: ${fa(k.below)}٪ • خروج پول: ${fa(k.out)}٪`,m);
+ const s=String(d.date);
+ el('small',`بر اساس ${fa(d.count)} نماد پرمعامله، داده ${new Date(s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6)).toLocaleDateString('fa-IR')}`,m);
+ const l=document.getElementById('l');
+ if(!d.rows.length)el('p','فعلاً نمادی هشدار ندارد.',l);
+ d.rows.forEach(r=>{const c=el('div','',l);c.className='c';const [t,col]=level(r.score);
+  el('b',`${r.s} — ${t} (${fa(r.score)})`,c).style.color=col;
+  r.why.forEach(w=>el('div','• '+w,c));});
+}).catch(()=>document.getElementById('m').textContent='داده هنوز منتشر نشده است.');
+</script></body></html>
