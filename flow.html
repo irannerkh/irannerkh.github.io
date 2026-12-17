@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>چرخش پول امروز: پول از کجا به کجا می‌رود؟ | ایران نرخ</title>
+<meta name="description" content="نقشه‌ی چرخش نقدینگی بین بورس، طلا، سکه، ملک و خودرو؛ بر اساس داده‌های روزانه‌ی ایران نرخ.">
+<link rel="canonical" href="https://irannerkh.github.io/flow.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d12;--panel:#141821;--line:#262c3a;--gold:#d4af37;--gold2:#f1d98a;--txt:#eceff5;--mut:#8f98ab;--in:#34c88a;--out:#ef5d6a;--neu:#7c869b}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--txt);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.8;padding:0 14px 60px}
+main{max-width:760px;margin:0 auto}
+h1{font-size:1.7rem;font-weight:800;margin:26px 0 4px;color:var(--gold2)}
+.sub{color:var(--mut);margin:0 0 18px;font-size:.95rem}
+.banner{background:linear-gradient(160deg,#1a1f2b,#10131a);border:1px solid var(--gold);border-radius:16px;padding:20px 16px;margin-bottom:18px}
+.route{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.node{padding:8px 16px;border-radius:12px;font-weight:800;font-size:1.15rem}
+.node.from{background:rgba(239,93,106,.14);color:var(--out)}
+.node.to{background:rgba(52,200,138,.14);color:var(--in)}
+.arrow{font-size:1.9rem;color:var(--gold)}
+.banner p{margin:12px 0 0;text-align:center;color:var(--txt)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:1rem;margin:0 0 6px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.chip{font-size:.75rem;padding:1px 9px;border-radius:99px;font-weight:600}
+.chip.in{background:rgba(52,200,138,.16);color:var(--in)}
+.chip.out{background:rgba(239,93,106,.16);color:var(--out)}
+.chip.neu{background:rgba(124,134,155,.18);color:var(--neu)}
+.chg{font-size:1.7rem;font-weight:800;direction:ltr;text-align:right}
+.chg.in{color:var(--in)}.chg.out{color:var(--out)}.chg.neu{color:var(--neu)}
+.meta{color:var(--mut);font-size:.82rem;margin:2px 0 0}
+section.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:16px}
+section.box h3{margin:0 0 6px;font-size:1rem;color:var(--gold)}
+section.box p{margin:0;font-size:.93rem;white-space:pre-line}
+.note{color:var(--mut);font-size:.8rem;margin-top:18px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>چرخش پول</h1>
+<p class="sub">پول این روزها دارد از کجا به کجا می‌رود؟ تغییر قیمت هر بازار را کنار هم می‌گذاریم و جهت جریان را می‌خوانیم.</p>
+
+<div class="banner" aria-live="polite">
+  <div class="route" id="route"></div>
+  <p id="story">در حال خواندن داده‌ها…</p>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<section class="box" id="analysisBox" hidden>
+  <h3>تحلیل بازاری</h3>
+  <p id="analysis"></p>
+  <p class="meta" id="analysisDate"></p>
+</section>
+
+<p class="note" id="notes"></p>
+<p class="note">این صفحه تحلیل داده‌های بازار است و توصیه‌ی خرید یا فروش نیست. قیمت ملک بر اساس آگهی‌های پیشنهادی است، نه معاملات واقعی. تصمیم مالی با خودتان.</p>
+</main>
+
+<script>
+const B="https://raw.githubusercontent.com/irannerkh/irannerkh.github.io/data/";
+const fa=(x,d=2)=>Number(x).toLocaleString("fa-IR",{maximumFractionDigits:d});
+async function J(f){try{const r=await fetch(B+f+"?t="+Date.now());if(!r.ok)throw 0;return await r.json()}catch(e){return null}}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function status(ch,thr){return ch>thr?"in":ch<-thr?"out":"neu"}
+const LAB={in:"ورود پول",out:"خروج پول",neu:"خنثی"};
+
+(async()=>{
+const [b,u,h,c,r,a]=await Promise.all(["bourse.json","union.json","money-flow-home.json","money-flow-cars.json","risk.json","money-flow.json"].map(J));
+const M=[];
+
+if(b&&Array.isArray(b.stocks)){
+  const v=b.stocks.map(s=>Number(s.ch)).filter(Number.isFinite);
+  if(v.length){
+    const mean=v.reduce((p,q)=>p+q,0)/v.length, up=v.filter(x=>x>0).length;
+    let d=fa(Math.round(up*100/v.length))+"٪ نمادها مثبت؛ میانگین ساده‌ی "+fa(v.length,0)+" نماد";
+    if(r&&r.market&&r.date){const s=String(r.date);d+="\nریسک اصلاح بازار: "+fa(r.market.score,0)+" از ۱۰۰ ("+fa(s.slice(0,4),0).replace(/٬/g,"")+"/"+s.slice(4,6)+"/"+s.slice(6,8)+")"}
+    M.push({n:"بورس",ch:mean,thr:.3,per:"امروز",d,k:1})
+  }
+}
+if(u&&u.items&&u.changes){
+  const mk=(key,name,unit)=>{if(u.changes[key]==null||u.items[key]==null)return;
+    M.push({n:name,ch:Number(u.changes[key]),thr:.3,per:"امروز",d:fa(u.items[key],0)+" تومان "+unit,k:1})};
+  mk("gold18","طلا","(هر گرم ۱۸ عیار)");
+  mk("coin_new","سکه","(طرح جدید)");
+  const dk=["usdt","tether","usd","dollar"].find(k=>u.items[k]!=null&&u.changes[k]!=null);
+  if(dk)mk(dk,"دلار","(بازار آزاد)");
+}
+if(h&&h.price_per_m2_million!=null){
+  M.push({n:"ملک تهران",ch:h.change_prev,thr:1,per:"نسبت به گزارش قبلی",d:fa(h.price_per_m2_million,0)+" میلیون تومان هر متر (آگهی‌ها)",k:3})
+}
+if(c&&c.prices){
+  const w=c.change_7d!=null;
+  M.push({n:"خودرو",ch:w?c.change_7d:c.change_prev,thr:1,per:w?"هفتگی":"نسبت به گزارش قبلی",d:"میانگین پنج خودروی شاخص؛ "+(c.article||""),k:3})
+}
+
+const grid=document.getElementById("grid");
+M.forEach(m=>{
+  const has=m.ch!=null&&Number.isFinite(m.ch);
+  m.s=has?status(m.ch,m.thr):"neu"; m.score=has?m.ch/m.k:null;
+  const card=el("div","card");
+  const h2=el("h2");h2.appendChild(el("span",null,m.n));
+  h2.appendChild(el("span","chip "+(has?m.s:"neu"),has?LAB[m.s]:"داده‌ی کافی نیست"));
+  card.appendChild(h2);
+  const g=el("div","chg "+(has?m.s:"neu"),has?((m.ch>0?"+":"")+fa(m.ch)+"٪"):"—");
+  card.appendChild(g);
+  card.appendChild(el("p","meta",m.per));
+  const dd=el("p","meta",m.d);dd.style.whiteSpace="pre-line";card.appendChild(dd);
+  grid.appendChild(card);
+});
+
+const ok=M.filter(m=>m.score!=null).sort((x,y)=>y.score-x.score);
+const route=document.getElementById("route"),story=document.getElementById("story");
+if(ok.length>=2){
+  const top=ok[0],bot=ok[ok.length-1];
+  if(top.s==="in"&&bot.s==="out"){
+    route.appendChild(el("span","node from",bot.n));route.appendChild(el("span","arrow","←"));route.appendChild(el("span","node to",top.n));
+    story.textContent="پول از "+bot.n+" بیرون می‌آید و به سمت "+top.n+" می‌رود.";
+  }else if(top.s==="in"){
+    route.appendChild(el("span","node to",top.n));
+    story.textContent="بیشترین ورود پول به "+top.n+" است و بازاری با خروج جدی دیده نمی‌شود.";
+  }else if(bot.s==="out"){
+    route.appendChild(el("span","node from",bot.n));
+    story.textContent="بیشترین فشار خروج پول از "+bot.n+" است و بازار مشخصی هنوز آن را جذب نکرده.";
+  }else{
+    route.appendChild(el("span","node",""));route.lastChild.textContent="بازار آرام";
+    story.textContent="تغییرها کوچک است و چرخش معناداری بین بازارها دیده نمی‌شود.";
+  }
+}else{story.textContent="برای ساختن نقشه به داده‌ی بیشتری نیاز است."}
+
+if(a&&a.analysis){
+  document.getElementById("analysisBox").hidden=false;
+  document.getElementById("analysis").textContent=a.analysis;
+  if(a.date)document.getElementById("analysisDate").textContent=a.date;
+}
+const n=[];
+if(b&&b.updated)n.push("بورس: "+new Date(b.updated).toLocaleString("fa-IR"));
+if(u&&u.updated_fa)n.push("طلا و سکه: "+u.updated_fa);
+if(h&&h.updated)n.push("ملک: "+new Date(h.updated).toLocaleDateString("fa-IR"));
+if(c&&c.updated)n.push("خودرو: "+new Date(c.updated).toLocaleDateString("fa-IR"));
+document.getElementById("notes").textContent=n.length?"آخرین بروزرسانی داده‌ها — "+n.join(" | "):"";
+})();
+</script>
+</body>
+</html>
