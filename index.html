@@ -164,5 +164,22 @@ fetch('analysis.html').then(function(r){return r.text()}).then(function(h){
 }).catch(function(){});
 })();
 </script>
+<script>
+window.IranNerkhAssistant={
+  provider:"pollinations",
+  getContext:function(){
+    var o=[];
+    ["tk","ov","un"].forEach(function(id){
+      var h=document.getElementById(id);if(!h)return;
+      Array.prototype.forEach.call(h.children,function(c){
+        var n=c.querySelector(".n"),p=c.querySelector(".p");
+        if(n&&p&&p.textContent.trim()!=="—")o.push(n.textContent.trim()+": "+p.textContent.trim());
+      });
+    });
+    return o.join(" | ");
+  }
+};
+</script>
+<script defer src="/assistant.js"></script>
 </body>
 </html>
