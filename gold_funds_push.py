@@ -182,12 +182,16 @@ def build():
             skipped.append(sym)
             continue
 
+        if value / 10 / 1e9 < 0.1:                  # معاملات ناچیز: عدد بی‌معنی می‌دهد
+            skipped.append(sym + "(کم‌معامله)")
+            continue
         net_rial = (buy_i - sell_i) * price         # خالص خرید حقیقی‌ها
         funds.append({
             "symbol": sym,
             "name": name,
             "price": int(price),
-            "ch": round((price - prev) / prev * 100, 2) if prev else None,
+            "ch": (round((price - prev) / prev * 100, 2)
+                   if prev and abs(price - prev) / prev < 0.3 else None),
             "value": round(value / 10 / 1e9, 2),    # میلیارد تومان
             "net": round(net_rial / 10 / 1e9, 2),   # میلیارد تومان
             "vol": int(vol) if vol else None,
