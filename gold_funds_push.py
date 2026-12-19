@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""
+gold_funds_push.py — ورود و خروج پول حقیقی صندوق‌های طلای بورس (TSETMC)
+خروجی: gold-funds.json روی شاخه‌ی data مخزن irannerkh/irannerkh.github.io
+
+اجرا در Termux:
+    python gold_funds_push.py            # یک‌بار
+    python gold_funds_push.py --loop 10  # هر ۱۰ دقیقه
+
+توکن گیت‌هاب از ~/.gh_token خوانده می‌شود (مثل bourse_push.py).
+"""
+import base64
+import datetime
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+REPO = "irannerkh/irannerkh.github.io"
+BRANCH = "data"
+OUT = "gold-funds.json"
+TOKEN_FILE = os.path.expanduser("~/.gh_token")
+UA = ("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/120 Mobile Safari/537.36")
+
+# نمادهایی که «طلا» در نام کاملشان نیست ولی صندوق طلا هستند.
+# بعد از اولین اجرا لیست چاپ‌شده را وارسی کنید و اگر صندوقی جا افتاده بود، اینجا اضافه کنید.
+SEED = {"عیار", "مثقال", "کهربا", "گوهر", "لوتوس", "نفیس", "آلتون",
+        "جواهر", "زرفام", "طلا", "ناب"}
+
+_TYPES = "&".join("paperTypes%5B{}%5D={}".format(i, i + 1) for i in range(9))
+MARKET_WATCH = ("https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup="
+                "&" + _TYPES + "&showTraded=false&withBestLimits=true&hEven=0&RefID=0")
+CLIENT_TYPE = "https://cdn.tsetmc.com/api/ClientType/GetClientTypeAll"
+
+
+def norm(s):
+    return (str(s or "").replace("ي", "ی").replace("ك", "ک")
+            .replace("\u200c", " ").strip())
+
+
+def pick(d, *names):
+    for n in names:
+        if d.get(n) is not None:
+            return d[n]
+    return None
+
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def get(url, tries=3):
+    err = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except Exception as e:  # noqa: BLE001
+            err = e
+            time.sleep(2 * (i + 1))
+    raise RuntimeError("دریافت ناموفق از {}: {}".format(url, err))
+
+
+def build():
+    watch = get(MARKET_WATCH).get("marketwatch") or []
+    clients = get(CLIENT_TYPE).get("clientType") or []
+    by_code = {str(c.get("insCode")): c for c in clients}
+
+    if not watch:
+        raise RuntimeError("لیست دیده‌بان بازار خالی است (ساختار پاسخ TSETMC عوض شده؟)")
+
+    funds, skipped = [], []
+    for row in watch:
+        sym = norm(pick(row, "lVal18AFC", "lva"))
+        name = norm(pick(row, "lVal30", "lvc"))
+        if "صندوق" not in name or not ("طلا" in name or sym in SEED):
+            continue
+
+        price = num(pick(row, "pClosing", "pDrCotVal"))
+        prev = num(pick(row, "priceYesterday"))
+        value = num(pick(row, "qTotCap"))          # ریال
+        vol = num(pick(row, "qTotTran5J"))
+        ct = by_code.get(str(row.get("insCode")))
+        if not price or not value or value <= 0:
+            continue                                # امروز معامله نشده
+        if not ct:
+            skipped.append(sym)
+            continue
+
+        buy_i, sell_i = num(ct.get("buy_I_Volume")), num(ct.get("sell_I_Volume"))
+        if buy_i is None or sell_i is None:
+            skipped.append(sym)
+            continue
+
+        net_rial = (buy_i - sell_i) * price         # خالص خرید حقیقی‌ها
+        funds.append({
+            "symbol": sym,
+            "name": name,
+            "price": int(price),
+            "ch": round((price - prev) / prev * 100, 2) if prev else None,
+            "value": round(value / 10 / 1e9, 2),    # میلیارد تومان
+            "net": round(net_rial / 10 / 1e9, 2),   # میلیارد تومان
+            "vol": int(vol) if vol else None,
+        })
+
+    if not funds:
+        sample = sorted(watch[0].keys()) if watch else []
+        raise RuntimeError("هیچ صندوق طلایی پیدا نشد. فیلدهای نمونه: {}".format(sample))
+
+    funds.sort(key=lambda f: f["net"], reverse=True)
+    return {
+        "updated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "unit": "billion_toman",
+        "funds": funds,
+    }, skipped
+
+
+def push(text):
+    try:
+        token = open(TOKEN_FILE, encoding="utf-8").read().strip()
+    except OSError:
+        raise RuntimeError("فایل توکن پیدا نشد: " + TOKEN_FILE)
+    api = "https://api.github.com/repos/{}/contents/{}".format(REPO, OUT)
+    head = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+            "User-Agent": "irannerkh-gold-funds"}
+    sha = None
+    try:
+        req = urllib.request.Request(api + "?ref=" + BRANCH, headers=head)
+        with urllib.request.urlopen(req, timeout=30) as r:
+            sha = json.load(r)["sha"]
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+    body = {"message": "gold funds flow", "branch": BRANCH,
+            "content": base64.b64encode(text.encode("utf-8")).decode("ascii")}
+    if sha:
+        body["sha"] = sha
+    req = urllib.request.Request(api, data=json.dumps(body).encode("utf-8"), method="PUT",
+                                 headers=dict(head, **{"Content-Type": "application/json"}))
+    with urllib.request.urlopen(req, timeout=30) as r:
+        r.read()
+
+
+def run_once():
+    data, skipped = build()
+    print("صندوق‌های پیدا‌شده ({}):".format(len(data["funds"])))
+    for f in data["funds"]:
+        print("  {:<8} ch={:>6}%  value={:>8} net={:>8}  | {}".format(
+            f["symbol"], f["ch"], f["value"], f["net"], f["name"]))
+    if skipped:
+        print("بدون داده‌ی حقیقی/حقوقی (رد شد):", "، ".join(skipped))
+    push(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    print("pushed", data["updated"])
+
+
+if __name__ == "__main__":
+    minutes = None
+    if "--loop" in sys.argv:
+        i = sys.argv.index("--loop")
+        minutes = float(sys.argv[i + 1]) if len(sys.argv) > i + 1 else 10
+    while True:
+        try:
+            run_once()
+        except Exception as e:  # noqa: BLE001
+            print("خطا:", e, file=sys.stderr)
+            if minutes is None:
+                sys.exit(1)
+        if minutes is None:
+            break
+        time.sleep(minutes * 60)

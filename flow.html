@@ -4,15 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>چرخش پول امروز: پول از کجا به کجا می‌رود؟ | ایران نرخ</title>
-<meta name="description" content="نقشه‌ی چرخش نقدینگی بین بورس، طلا، سکه، ملک و خودرو؛ بر اساس داده‌های روزانه‌ی ایران نرخ.">
+<meta name="description" content="نقشه‌ی چرخش نقدینگی بین بورس، صندوق‌های طلا، سکه و تتر؛ با ورود و خروج پول حقیقی صندوق‌های طلا. بر اساس داده‌های روزانه‌ی ایران نرخ.">
 <link rel="canonical" href="https://irannerkh.github.io/flow.html">
 <meta name="theme-color" content="#0a0c14">
 <meta property="og:type" content="website"><meta property="og:locale" content="fa_IR">
+<meta property="og:url" content="https://irannerkh.github.io/flow.html">
 <meta property="og:title" content="چرخش پول امروز | ایران نرخ">
-<meta property="og:description" content="پول از کدام بازار بیرون می‌آید و به کدام بازار می‌رود؟ بورس، طلا، سکه، ملک و خودرو در یک نگاه.">
+<meta property="og:description" content="پول از کدام بازار بیرون می‌آید و به کدام بازار می‌رود؟ بورس، صندوق‌های طلا، سکه و تتر در یک نگاه.">
 <meta property="og:image" content="https://irannerkh.github.io/og-image.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"چرخش پول امروز","url":"https://irannerkh.github.io/flow.html","inLanguage":"fa-IR","isPartOf":{"@type":"WebSite","name":"ایران نرخ","url":"https://irannerkh.github.io/"}}</script>
 <style>
 @property --pc{syntax:"<color>";inherits:false;initial-value:#f2d675}
 :root{--bg:#0a0c14;--panel:#121624;--line:#232a3d;--gold:#d9b43b;--gold2:#f2d675;--txt:#eef1f7;--mut:#8f99b0;--in:#2dd4a0;--out:#ff6470;--neu:#7d879c;color-scheme:dark}
@@ -50,7 +54,7 @@ h1{font-size:2.1rem;font-weight:900;margin:28px 0 2px;color:var(--gold2);line-he
 .tok.solo.to .rg{animation:ringin 2.6s ease-out infinite}
 .tok.solo.from .rg{animation:ringout 2.6s ease-out infinite}
 .rg+.rg{animation-delay:-1.3s!important}
-.nm{display:block;margin-top:14px;font-weight:800;font-size:1.05rem;line-height:1.5}
+.nm{display:block;margin-top:14px;font-weight:800;font-size:1.05rem;line-height:1.5;text-align:center}
 .pc{display:block;direction:ltr;font-weight:900;font-size:1rem;color:var(--ring,var(--gold2))}
 
 .stream{--w:160px;position:relative;flex:1 1 auto;min-width:3.5rem;max-width:18rem;height:var(--cs,92px);direction:ltr;transform-style:preserve-3d}
@@ -76,10 +80,11 @@ h1{font-size:2.1rem;font-weight:900;margin:28px 0 2px;color:var(--gold2);line-he
 .bal{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px 14px 16px}
 h2{font-size:1.08rem;font-weight:800;color:var(--gold2);margin:0 0 4px}
 .cap{color:var(--mut);font-size:.82rem;margin:0 0 12px}
-.row{display:grid;grid-template-columns:5.2rem 1fr 4.4rem;align-items:center;gap:8px;padding:7px 0}
+.row{display:grid;grid-template-columns:5.2rem 1fr 6.2rem;align-items:center;gap:8px;padding:7px 0}
 .row.axis{padding:0 0 4px;font-size:.78rem;color:var(--mut)}
 .row.axis .ends{display:flex;justify-content:space-between}
-.lbl{font-weight:600;font-size:.92rem}
+.lbl{font-weight:600;font-size:.92rem;line-height:1.5}
+.lbl small{display:block;direction:ltr;text-align:right;font-weight:400;font-size:.72rem;color:var(--mut)}
 .track{position:relative;height:24px;direction:ltr}
 .track::before{content:"";position:absolute;left:50%;top:-6px;bottom:-6px;width:1px;background:#3a4360}
 .bar{position:absolute;top:3px;bottom:3px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
@@ -88,9 +93,12 @@ h2{font-size:1.08rem;font-weight:800;color:var(--gold2);margin:0 0 4px}
 .bar.neu{background:var(--neu);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),1px 1px 0 #4b5468,2px 2px 0 #4b5468,3px 3px 0 #3d4456,4px 6px 8px rgba(0,0,0,.4)}
 .bar.neu.p{left:50%}.bar.neu.n{right:50%}
 .track.none{height:0;margin:12px 0;border-top:1px dashed #3a4360}
-.val{direction:ltr;text-align:left;font-weight:800;font-size:.9rem}
+.val{direction:ltr;text-align:left;font-weight:800;font-size:.86rem;white-space:nowrap}
 .val.in{color:var(--in)}.val.out{color:var(--out)}.val.neu{color:var(--neu)}
 .val.none{color:var(--mut);font-weight:400;font-size:.76rem}
+.sum{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:.88rem;color:#b4bccd}
+.sum b{font-weight:800}
+.sum b.in{color:var(--in)}.sum b.out{color:var(--out)}
 
 /* ---------- cards: tilt + depth ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
@@ -105,15 +113,17 @@ h2{font-size:1.08rem;font-weight:800;color:var(--gold2);margin:0 0 4px}
 .card.in .chip{background:rgba(45,212,160,.16);color:var(--in)}
 .card.out .chip{background:rgba(255,100,112,.16);color:var(--out)}
 .chg{font-size:2rem;font-weight:900;line-height:1.4;margin:6px 0 0;direction:ltr;text-align:right;color:var(--c);transform:translateZ(30px);text-shadow:0 6px 14px rgba(0,0,0,.45)}
+.chg small{font-size:.9rem;font-weight:600;margin-inline-start:6px}
 .meta{color:var(--mut);font-size:.82rem;margin:0;transform:translateZ(8px)}
 .det{color:#b4bccd;font-size:.84rem;margin:6px 0 0;white-space:pre-line;transform:translateZ(8px)}
 
 section.box{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-inline-start:4px solid var(--gold);border-radius:16px;padding:16px 18px}
 section.box p{margin:6px 0 0;font-size:.95rem;white-space:pre-line}
 .note{color:var(--mut);font-size:.8rem;margin:16px 0 0}
+.empty{margin-top:18px;padding:18px;border:1px dashed var(--line);border-radius:16px;color:var(--mut);text-align:center;font-size:.92rem}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
-@media(max-width:480px){h1{font-size:1.75rem}.tok{--cs:80px;width:6.4rem}.tok.solo{width:8.4rem}.story{font-size:1.12rem}.row{grid-template-columns:4.4rem 1fr 3.9rem}.floor{bottom:50px}}
+@media(max-width:480px){h1{font-size:1.75rem}.tok{--cs:80px;width:6.4rem}.tok.solo{width:8.4rem}.story{font-size:1.12rem}.row{grid-template-columns:4.4rem 1fr 5.6rem;gap:6px}.val{font-size:.8rem}.floor{bottom:50px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.stream .p{display:none}.coin{transform:rotateY(-14deg)}}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYPHGXXE44"></script>
@@ -122,7 +132,7 @@ section.box p{margin:6px 0 0;font-size:.95rem;white-space:pre-line}
 <body>
 <main>
 <h1>چرخش پول</h1>
-<p class="sub">پول این روزها دارد از کجا به کجا می‌رود؟ تغییر قیمت هر بازار را کنار هم می‌گذاریم و جهت جریان را می‌خوانیم.</p>
+<p class="sub">پول این روزها دارد از کجا به کجا می‌رود؟ ورود و خروج پول بازارها را کنار هم می‌گذاریم و جهت جریان را می‌خوانیم.</p>
 
 <div class="hero" id="hero" aria-live="polite">
   <div class="stage" id="stage">
@@ -134,11 +144,21 @@ section.box p{margin:6px 0 0;font-size:.95rem;white-space:pre-line}
   <p class="story" id="story">در حال خواندن داده‌ها…</p>
 </div>
 
+<noscript><p class="empty">برای دیدن این صفحه، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
+
 <section class="bal" id="bal" hidden>
   <h2>ترازوی بازارها</h2>
-  <p class="cap">نوار بلندتر یعنی حرکت قوی‌تر. تغییر ملک و خودرو برای مقایسه با بازارهای سریع، سه برابر کوچک‌تر حساب می‌شود.</p>
+  <p class="cap">نوار بلندتر یعنی حرکت قوی‌تر. مبنای صندوق‌های طلا، خالص ورود پول حقیقی (میلیارد تومان) و مبنای بقیه‌ی بازارها، درصد تغییر قیمت است.</p>
   <div class="row axis"><span></span><span class="ends"><span>خروج پول</span><span>ورود پول</span></span><span></span></div>
   <div id="rows"></div>
+</section>
+
+<section class="bal" id="funds" hidden>
+  <h2>صندوق‌های طلا: ورود و خروج پول حقیقی</h2>
+  <p class="cap">تفاوت خرید و فروش حقیقی‌ها در هر صندوق طلای بورس، به میلیارد تومان. زیر نام هر صندوق، تغییر قیمت آن آمده است.</p>
+  <div class="row axis"><span></span><span class="ends"><span>خروج پول</span><span>ورود پول</span></span><span></span></div>
+  <div id="fundRows"></div>
+  <p class="sum" id="fundSum"></p>
 </section>
 
 <div class="grid" id="grid"></div>
@@ -150,28 +170,34 @@ section.box p{margin:6px 0 0;font-size:.95rem;white-space:pre-line}
 </section>
 
 <p class="note" id="notes"></p>
-<p class="note">این صفحه تحلیل داده‌های بازار است و توصیه‌ی خرید یا فروش نیست. قیمت ملک بر اساس آگهی‌های پیشنهادی است، نه معاملات واقعی. تصمیم مالی با خودتان.</p>
+<p class="note">ورود پول حقیقی یعنی خرید خالص اشخاص حقیقی (خرید منهای فروش) در همان روز معاملاتی. این صفحه تحلیل داده‌های بازار است و توصیه‌ی خرید یا فروش نیست. تصمیم مالی با خودتان.</p>
 </main>
 
 <script>
 const B="https://raw.githubusercontent.com/irannerkh/irannerkh.github.io/data/";
 const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 const fa=(x,d=2)=>Number(x).toLocaleString("fa-IR",{maximumFractionDigits:d});
-async function J(f){try{const r=await fetch(B+f+"?t="+Date.now());if(!r.ok)throw 0;return await r.json()}catch(e){return null}}
+async function J(f){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);
+  try{const r=await fetch(B+f+"?t="+Date.now(),{signal:ac.signal});if(!r.ok)throw 0;return await r.json()}
+  catch(e){return null}
+  finally{clearTimeout(t)}
+}
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function status(ch,thr){return ch>thr?"in":ch<-thr?"out":"neu"}
 const LAB={in:"ورود پول",out:"خروج پول",neu:"خنثی"};
 const IC={
   "بورس":'<path d="M3 3v18h18M7 15l4-5 3 3 6-7"/>',
-  "طلا":'<path d="M3 18l3-6h12l3 6zM8.5 12l1.8-5h3.4l1.8 5"/>',
+  "صندوق‌های طلا":'<path d="M3 18l3-6h12l3 6zM8.5 12l1.8-5h3.4l1.8 5"/>',
   "سکه":'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>',
+  "تتر":'<circle cx="12" cy="12" r="9"/><path d="M8 8.5h8M12 8.5V16M9.3 12.2c0 .8 1.2 1.3 2.7 1.3s2.7-.5 2.7-1.3"/>',
   "دلار":'<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M9.5 9.5c0-1.1 1.1-1.7 2.5-1.7s2.5.6 2.5 1.7-1.1 1.4-2.5 1.7-2.5.6-2.5 1.7 1.1 1.7 2.5 1.7 2.5-.6 2.5-1.7"/>',
-  "ملک تهران":'<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>',
-  "خودرو":'<path d="M3 15l2-6h14l2 6v4H3zM3 15h18M7 19v1.5M17 19v1.5"/>',
   "calm":'<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>'
 };
 function icon(name){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");s.innerHTML=IC[name]||IC.calm;return s}
-const sgn=v=>(v>0?"+":"")+fa(v)+"٪";
+const sgn=(v,d=2)=>(v>0?"+":"")+fa(v,d)+"٪";
+const bn=v=>(v>0?"+":"")+fa(v,Math.abs(v)<10?1:0);   // میلیارد تومان، با علامت
+const isNum=v=>v!=null&&v!==""&&Number.isFinite(Number(v));
 
 /* a real 3D coin: stacked discs give it thickness */
 function tok(cls,name,pc,solo){
@@ -199,9 +225,10 @@ function stream(){
 }
 
 (async()=>{
-const [b,u,h,c,r,a]=await Promise.all(["bourse.json","union.json","money-flow-home.json","money-flow-cars.json","risk.json","money-flow.json"].map(J));
+const [b,u,r,a,g]=await Promise.all(["bourse.json","union.json","risk.json","money-flow.json","gold-funds.json"].map(J));
 const M=[];
 
+/* ---- بورس: میانگین تغییر قیمت نمادهای پرمعامله ---- */
 if(b&&Array.isArray(b.stocks)){
   const v=b.stocks.map(s=>Number(s.ch)).filter(Number.isFinite);
   if(v.length){
@@ -211,55 +238,78 @@ if(b&&Array.isArray(b.stocks)){
     M.push({n:"بورس",ch:mean,thr:.3,per:"امروز",d,k:1})
   }
 }
-if(u&&u.items&&u.changes){
-  const mk=(key,name,unit)=>{if(u.changes[key]==null||u.items[key]==null)return;
-    M.push({n:name,ch:Number(u.changes[key]),thr:.3,per:"امروز",d:fa(u.items[key],0)+" تومان "+unit,k:1})};
-  mk("gold18","طلا","(هر گرم ۱۸ عیار)");
-  mk("coin_new","سکه","(طرح جدید)");
-  const dk=["usdt","tether","usd","dollar"].find(k=>u.items[k]!=null&&u.changes[k]!=null);
-  if(dk)mk(dk,"دلار","(بازار آزاد)");
+
+/* ---- صندوق‌های طلا: خالص ورود پول حقیقی (میلیارد تومان) ---- */
+let GF=null;
+if(g&&Array.isArray(g.funds)){
+  const f=g.funds
+    .map(x=>({s:String(x.symbol||""),ch:isNum(x.ch)?Number(x.ch):null,value:Number(x.value),net:Number(x.net)}))
+    .filter(x=>x.s&&Number.isFinite(x.value)&&x.value>0&&Number.isFinite(x.net));
+  if(f.length){
+    const tv=f.reduce((p,x)=>p+x.value,0), tn=f.reduce((p,x)=>p+x.net,0);
+    const w=f.filter(x=>x.ch!=null), wv=w.reduce((p,x)=>p+x.value,0);
+    GF={f,tv,tn,ratio:tn/tv*100,wch:wv>0?w.reduce((p,x)=>p+x.ch*x.value,0)/wv:null};
+  }
 }
-if(h&&h.price_per_m2_million!=null){
-  M.push({n:"ملک تهران",ch:h.change_prev,thr:1,per:"نسبت به گزارش قبلی",d:fa(h.price_per_m2_million,0)+" میلیون تومان هر متر (آگهی‌ها)",k:3})
-}
-if(c&&c.prices){
-  const w=c.change_7d!=null;
-  M.push({n:"خودرو",ch:w?c.change_7d:c.change_prev,thr:1,per:w?"هفتگی":"نسبت به گزارش قبلی",d:"میانگین پنج خودروی شاخص؛ "+(c.article||""),k:3})
+if(GF){
+  const best=[...GF.f].sort((x,y)=>y.net-x.net)[0], worst=[...GF.f].sort((x,y)=>x.net-y.net)[0];
+  let d="ارزش معاملات "+fa(GF.tv,0)+" میلیارد تومان در "+fa(GF.f.length,0)+" صندوق";
+  if(best.net>0)d+="\nبیشترین ورود: "+best.s+" ("+bn(best.net)+" میلیارد)";
+  if(worst.net<0)d+="\nبیشترین خروج: "+worst.s+" ("+bn(worst.net)+" میلیارد)";
+  if(GF.wch!=null)d+="\nمیانگین تغییر قیمت صندوق‌ها: "+sgn(GF.wch);
+  M.push({n:"صندوق‌های طلا",ch:GF.ratio,thr:5,k:8,per:"خالص پول حقیقی ("+sgn(GF.ratio,1)+" ارزش معاملات)",d,
+          big:bn(GF.tn),unit:"میلیارد",vt:bn(GF.tn)+" میلیارد"});
+}else{
+  M.push({n:"صندوق‌های طلا",ch:null,thr:5,k:8,per:"ورود و خروج پول حقیقی",d:"داده‌ی صندوق‌ها هنوز منتشر نشده است"});
 }
 
-/* cards */
+/* ---- سکه، تتر و دلار: تغییر قیمت ---- */
+if(u&&u.items&&u.changes){
+  const mk=(key,name,unit)=>{if(!isNum(u.changes[key])||!isNum(u.items[key]))return;
+    M.push({n:name,ch:Number(u.changes[key]),thr:.3,per:"امروز",d:fa(u.items[key],0)+" تومان "+unit,k:1})};
+  mk("coin_new","سکه","(طرح جدید)");
+  const tk=["usdt","tether"].find(k=>isNum(u.items[k])&&isNum(u.changes[k]));
+  if(tk)mk(tk,"تتر","(بازار آزاد)");
+  const dk=["usd","dollar"].find(k=>isNum(u.items[k])&&isNum(u.changes[k]));
+  if(dk)mk(dk,"دلار","(بازار آزاد)");
+}
+
+/* ---- cards ---- */
 const grid=document.getElementById("grid");
 M.forEach(m=>{
   const has=m.ch!=null&&Number.isFinite(m.ch);
-  m.has=has; m.s=has?status(m.ch,m.thr):"neu"; m.score=has?m.ch/m.k:null;
+  m.has=has; m.s=has?status(m.ch,m.thr):"neu"; m.score=has?m.ch/(m.k||1):null;
   const card=el("article","card "+m.s);
   const hd=el("header");hd.appendChild(icon(m.n));hd.appendChild(el("h3",null,m.n));
   hd.appendChild(el("span","chip",has?LAB[m.s]:"داده‌ی کافی نیست"));
   card.appendChild(hd);
-  card.appendChild(el("div","chg",has?sgn(m.ch):"—"));
+  const big=el("div","chg",has?(m.big||sgn(m.ch)):"—");
+  if(has&&m.unit)big.appendChild(el("small",null,m.unit));
+  card.appendChild(big);
   card.appendChild(el("p","meta",m.per));
   card.appendChild(el("p","det",m.d));
   grid.appendChild(card);
 });
 
-/* hero */
+/* ---- hero ---- */
 const ok=M.filter(m=>m.has).sort((x,y)=>y.score-x.score);
 const hero=document.getElementById("hero"),route=document.getElementById("route"),story=document.getElementById("story");
+const hv=m=>m.vt||sgn(m.ch);
 if(ok.length>=2){
   const top=ok[0],bot=ok[ok.length-1];
   if(top.s==="in"&&bot.s==="out"){
     hero.classList.add("has-in","has-out");
-    route.appendChild(tok("from",bot.n,sgn(bot.ch)));
+    route.appendChild(tok("from",bot.n,hv(bot)));
     route.appendChild(stream());
-    route.appendChild(tok("to",top.n,sgn(top.ch)));
+    route.appendChild(tok("to",top.n,hv(top)));
     story.textContent="پول از "+bot.n+" بیرون می‌آید و به سمت "+top.n+" می‌رود.";
   }else if(top.s==="in"){
     hero.classList.add("has-in");
-    route.appendChild(tok("to",top.n,sgn(top.ch),true));
+    route.appendChild(tok("to",top.n,hv(top),true));
     story.textContent="بیشترین ورود پول به "+top.n+" است و بازاری با خروج جدی دیده نمی‌شود.";
   }else if(bot.s==="out"){
     hero.classList.add("has-out");
-    route.appendChild(tok("from",bot.n,sgn(bot.ch),true));
+    route.appendChild(tok("from",bot.n,hv(bot),true));
     story.textContent="بیشترین فشار خروج پول از "+bot.n+" است و بازار مشخصی هنوز آن را جذب نکرده.";
   }else{
     route.appendChild(tok("calm","بازار آرام",null,true));
@@ -267,12 +317,12 @@ if(ok.length>=2){
   }
 }else{story.textContent="برای ساختن نقشه به داده‌ی بیشتری نیاز است."}
 
-/* balance chart: money moves right-to-left, from outflow (right) to inflow (left) */
+/* ---- balance chart: money moves right-to-left, from outflow (right) to inflow (left) ---- */
+const grow=[];
 if(M.length){
   document.getElementById("bal").hidden=false;
   const rows=document.getElementById("rows");
   const max=Math.max(1.5,...ok.map(m=>Math.abs(m.score)));
-  const bars=[];
   [...ok,...M.filter(m=>!m.has)].forEach(m=>{
     const row=el("div","row");
     row.appendChild(el("span","lbl",m.n));
@@ -280,18 +330,41 @@ if(M.length){
     if(m.has){
       const bar=el("div","bar "+m.s+(m.s==="neu"?(m.ch>=0?" p":" n"):""));
       tr.appendChild(bar);
-      const w=Math.max(m.score===0?0:1.5,Math.min(46,Math.abs(m.score)/max*46));
-      bars.push([bar,w]);
+      grow.push([bar,Math.max(m.score===0?0:1.5,Math.min(46,Math.abs(m.score)/max*46))]);
       row.appendChild(tr);
-      row.appendChild(el("span","val "+m.s,sgn(m.ch)));
+      row.appendChild(el("span","val "+m.s,hv(m)));
     }else{
       tr.className="track none";row.appendChild(tr);
       row.appendChild(el("span","val none","داده‌ی کافی نیست"));
     }
     rows.appendChild(row);
   });
-  requestAnimationFrame(()=>requestAnimationFrame(()=>bars.forEach(([bar,w])=>bar.style.width=w+"%")));
 }
+
+/* ---- صندوق‌های طلا: تفکیک هر صندوق ---- */
+if(GF){
+  document.getElementById("funds").hidden=false;
+  const wrap=document.getElementById("fundRows");
+  const fs=[...GF.f].sort((x,y)=>y.net-x.net);
+  const mx=Math.max(1,...fs.map(x=>Math.abs(x.net)));
+  fs.forEach(x=>{
+    const s=status(x.net/x.value*100,5);
+    const row=el("div","row");
+    const lb=el("span","lbl",x.s);
+    if(x.ch!=null)lb.appendChild(el("small",null,sgn(x.ch)));
+    row.appendChild(lb);
+    const tr=el("div","track"),bar=el("div","bar "+s+(s==="neu"?(x.net>=0?" p":" n"):""));
+    tr.appendChild(bar);row.appendChild(tr);
+    row.appendChild(el("span","val "+s,bn(x.net)));
+    wrap.appendChild(row);
+    grow.push([bar,Math.max(1.5,Math.min(46,Math.abs(x.net)/mx*46))]);
+  });
+  const sum=document.getElementById("fundSum"),sc=GF.tn>0?"in":GF.tn<0?"out":"";
+  sum.appendChild(document.createTextNode("جمع همه‌ی صندوق‌ها: "));
+  sum.appendChild(el("b",sc,bn(GF.tn)+" میلیارد تومان"));
+  sum.appendChild(document.createTextNode(GF.tn>0?" ورود خالص پول حقیقی":GF.tn<0?" خروج خالص پول حقیقی":" بدون تغییر خالص"));
+}
+requestAnimationFrame(()=>requestAnimationFrame(()=>grow.forEach(([bar,w])=>bar.style.width=w+"%")));
 
 if(a&&a.analysis){
   document.getElementById("analysisBox").hidden=false;
@@ -300,9 +373,8 @@ if(a&&a.analysis){
 }
 const n=[];
 if(b&&b.updated)n.push("بورس: "+new Date(b.updated).toLocaleString("fa-IR"));
-if(u&&u.updated_fa)n.push("طلا و سکه: "+u.updated_fa);
-if(h&&h.updated)n.push("ملک: "+new Date(h.updated).toLocaleDateString("fa-IR"));
-if(c&&c.updated)n.push("خودرو: "+new Date(c.updated).toLocaleDateString("fa-IR"));
+if(g&&g.updated)n.push("صندوق‌های طلا: "+new Date(g.updated).toLocaleString("fa-IR"));
+if(u&&u.updated_fa)n.push("سکه و تتر: "+u.updated_fa);
 document.getElementById("notes").textContent=n.length?"آخرین بروزرسانی داده‌ها — "+n.join(" | "):"";
 
 /* ---------- depth interactions (skipped for reduced motion) ---------- */
