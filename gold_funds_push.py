@@ -10,6 +10,7 @@ gold_funds_push.py — ورود و خروج پول حقیقی صندوق‌ها�
 توکن گیت‌هاب از ~/.gh_token خوانده می‌شود (مثل bourse_push.py).
 """
 import base64
+import collections
 import datetime
 import gzip
 import json
@@ -41,6 +42,10 @@ def _watch_urls():
 
 MARKET_WATCH_URLS = _watch_urls()
 CLIENT_TYPE = "https://cdn.tsetmc.com/api/ClientType/GetClientTypeAll"
+# آخرین روز معاملاتی هر نماد (وقتی امروز معامله‌ای نبوده)
+INFO_URL = "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/{}"
+CLIENT_ONE_URL = "https://cdn.tsetmc.com/api/ClientType/GetClientType/{}/1/0"
+FALLBACK_SHOWN = []
 
 
 def norm(s):
@@ -93,6 +98,15 @@ def first_list(j):
     return next((v for v in j.values() if isinstance(v, list)), [])
 
 
+def first_dict(j):
+    for v in j.values():
+        if isinstance(v, dict):
+            return v
+        if isinstance(v, list) and v and isinstance(v[0], dict):
+            return v[0]
+    return {}
+
+
 def build():
     watch, last = [], None
     for u in MARKET_WATCH_URLS:
@@ -113,6 +127,7 @@ def build():
     funds, skipped = [], []
     etf_rows = 0
     matched = []
+    dates = []
     for row in watch:
         sym = norm(pick(row, "lVal18AFC", "lva"))
         name = norm(pick(row, "lVal30", "lvc"))
@@ -133,12 +148,34 @@ def build():
         value = first_pos(row, "qTotCap")           # ریال
         if not value and vol and price:
             value = vol * price
-        ct = by_code.get(str(row.get("insCode")))
+        code = str(row.get("insCode"))
+        ct = by_code.get(code)
+        tdate = num(row.get("dEven"))
+        if not value or value <= 0:
+            # امروز معامله نشده: آخرین روز معاملاتی را از صفحه‌ی خود نماد می‌گیریم
+            try:
+                info = first_dict(get(INFO_URL.format(code), tries=2))
+                ct = first_dict(get(CLIENT_ONE_URL.format(code), tries=2))
+            except RuntimeError:
+                skipped.append(sym + "(خطا)")
+                continue
+            if not FALLBACK_SHOWN:
+                print("فیلدهای آخرین روز:", sorted(info.keys())[:30], "|", sorted(ct.keys()))
+                FALLBACK_SHOWN.append(1)
+            price = first_pos(info, "pClosing", "pDrCotVal")
+            prev = first_pos(info, "priceYesterday", "yClose", "py")
+            vol = first_pos(info, "qTotTran5J")
+            value = first_pos(info, "qTotCap")
+            if not value and vol and price:
+                value = vol * price
+            tdate = num(info.get("dEven"))
         if not price or not value or value <= 0:
-            continue                                # امروز معامله نشده
+            continue                                # آن روز هم معامله نشده
         if not ct:
             skipped.append(sym)
             continue
+        if tdate:
+            dates.append(int(tdate))
 
         buy_i, sell_i = num(ct.get("buy_I_Volume")), num(ct.get("sell_I_Volume"))
         if buy_i is None or sell_i is None:
@@ -181,6 +218,7 @@ def build():
     return {
         "updated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "unit": "billion_toman",
+        "date": collections.Counter(dates).most_common(1)[0][0] if dates else None,
         "funds": funds,
     }, skipped
 
@@ -215,7 +253,7 @@ def push(text):
 
 def run_once():
     data, skipped = build()
-    print("صندوق‌های پیدا‌شده ({}):".format(len(data["funds"])))
+    print("صندوق‌های پیدا‌شده ({}) | تاریخ معاملات: {}".format(len(data["funds"]), data.get("date")))
     for f in data["funds"]:
         print("  {:<8} ch={:>6}%  value={:>8} net={:>8}  | {}".format(
             f["symbol"], f["ch"], f["value"], f["net"], f["name"]))

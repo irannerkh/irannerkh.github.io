@@ -257,7 +257,8 @@ if(GF){
   if(best.net>0)d+="\nبیشترین ورود: "+best.s+" ("+bn(best.net)+" میلیارد)";
   if(worst.net<0)d+="\nبیشترین خروج: "+worst.s+" ("+bn(worst.net)+" میلیارد)";
   if(GF.wch!=null)d+="\nمیانگین تغییر قیمت صندوق‌ها: "+sgn(GF.wch);
-  M.push({n:"صندوق‌های طلا",ch:GF.ratio,thr:5,k:8,per:"خالص پول حقیقی ("+sgn(GF.ratio,1)+" ارزش معاملات)",d,
+  const gs=String(g.date||""),gd=/^\d{8}$/.test(gs)?new Date(+gs.slice(0,4),+gs.slice(4,6)-1,+gs.slice(6,8)).toLocaleDateString("fa-IR"):"";
+  M.push({n:"صندوق‌های طلا",ch:GF.ratio,thr:5,k:8,per:(gd?"معاملات "+gd+": ":"")+"خالص پول حقیقی ("+sgn(GF.ratio,1)+" ارزش معاملات)",d,
           big:bn(GF.tn),unit:"میلیارد",vt:bn(GF.tn)+" میلیارد"});
 }else{
   M.push({n:"صندوق‌های طلا",ch:null,thr:5,k:8,per:"ورود و خروج پول حقیقی",d:"داده‌ی صندوق‌ها هنوز منتشر نشده است"});
