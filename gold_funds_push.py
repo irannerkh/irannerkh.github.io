@@ -11,6 +11,7 @@ gold_funds_push.py — ورود و خروج پول حقیقی صندوق‌ها�
 """
 import base64
 import datetime
+import gzip
 import json
 import os
 import sys
@@ -22,17 +23,22 @@ REPO = "irannerkh/irannerkh.github.io"
 BRANCH = "data"
 OUT = "gold-funds.json"
 TOKEN_FILE = os.path.expanduser("~/.gh_token")
-UA = ("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/120 Mobile Safari/537.36")
+UA = "Mozilla/5.0"
 
 # نمادهایی که «طلا» در نام کاملشان نیست ولی صندوق طلا هستند.
 # بعد از اولین اجرا لیست چاپ‌شده را وارسی کنید و اگر صندوقی جا افتاده بود، اینجا اضافه کنید.
 SEED = {"عیار", "مثقال", "کهربا", "گوهر", "لوتوس", "نفیس", "آلتون",
         "جواهر", "زرفام", "طلا", "ناب"}
 
-_TYPES = "&".join("paperTypes%5B{}%5D={}".format(i, i + 1) for i in range(9))
-MARKET_WATCH = ("https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup="
-                "&" + _TYPES + "&showTraded=false&withBestLimits=true&hEven=0&RefID=0")
+def _watch_urls():
+    base = "https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup="
+    tail = "&showTraded=false&withBestLimits=true&hEven=0&RefID=0"
+    raw = "&".join("paperTypes[{}]={}".format(i, i + 1) for i in range(9))
+    enc = raw.replace("[", "%5B").replace("]", "%5D")
+    return [base + "&" + raw + tail, base + "&" + enc + tail, base + "&" + raw]
+
+
+MARKET_WATCH_URLS = _watch_urls()
 CLIENT_TYPE = "https://cdn.tsetmc.com/api/ClientType/GetClientTypeAll"
 
 
@@ -59,18 +65,34 @@ def get(url, tries=3):
     err = None
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=30) as r:
-                return json.load(r)
+                data = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    data = gzip.decompress(data)
+                return json.loads(data.decode("utf-8"))
         except Exception as e:  # noqa: BLE001
             err = e
             time.sleep(2 * (i + 1))
     raise RuntimeError("دریافت ناموفق از {}: {}".format(url, err))
 
 
+def first_list(j):
+    return next((v for v in j.values() if isinstance(v, list)), [])
+
+
 def build():
-    watch = get(MARKET_WATCH).get("marketwatch") or []
-    clients = get(CLIENT_TYPE).get("clientType") or []
+    watch, last = [], None
+    for u in MARKET_WATCH_URLS:
+        try:
+            watch = first_list(get(u, tries=2))
+            if watch:
+                break
+        except RuntimeError as e:
+            last = e
+    if not watch:
+        raise RuntimeError("دیده‌بان بازار دریافت نشد: {}".format(last))
+    clients = first_list(get(CLIENT_TYPE))
     by_code = {str(c.get("insCode")): c for c in clients}
 
     if not watch:
@@ -123,10 +145,12 @@ def build():
 
 
 def push(text):
-    try:
-        token = open(TOKEN_FILE, encoding="utf-8").read().strip()
-    except OSError:
-        raise RuntimeError("فایل توکن پیدا نشد: " + TOKEN_FILE)
+    token = os.environ.get("GH_TOKEN", "").strip()
+    if not token:
+        try:
+            token = open(TOKEN_FILE, encoding="utf-8").read().strip()
+        except OSError:
+            raise RuntimeError("توکن پیدا نشد: نه GH_TOKEN تنظیم شده نه فایل " + TOKEN_FILE)
     api = "https://api.github.com/repos/{}/contents/{}".format(REPO, OUT)
     head = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
             "User-Agent": "irannerkh-gold-funds"}
