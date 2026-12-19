@@ -100,14 +100,20 @@ def build():
         raise RuntimeError("لیست دیده‌بان بازار خالی است (ساختار پاسخ TSETMC عوض شده؟)")
 
     funds, skipped = [], []
+    etf_rows = 0
     for row in watch:
         sym = norm(pick(row, "lVal18AFC", "lva"))
         name = norm(pick(row, "lVal30", "lvc"))
-        if "صندوق" not in name or not ("طلا" in name or sym in SEED):
+        alltxt = norm(" ".join(v for v in row.values() if isinstance(v, str)))
+        if "صندوق" in alltxt:
+            etf_rows += 1
+        if "صندوق" not in alltxt or not ("طلا" in alltxt or sym in SEED or name in SEED):
             continue
+        if name and sym and len(name) < len(sym):   # نماد کوتاه‌تر از نام کامل است
+            sym, name = name, sym
 
         price = num(pick(row, "pClosing", "pDrCotVal"))
-        prev = num(pick(row, "priceYesterday"))
+        prev = num(pick(row, "py", "yClose", "priceYesterday"))
         value = num(pick(row, "qTotCap"))          # ریال
         vol = num(pick(row, "qTotTran5J"))
         ct = by_code.get(str(row.get("insCode")))
@@ -134,8 +140,21 @@ def build():
         })
 
     if not funds:
-        sample = sorted(watch[0].keys()) if watch else []
-        raise RuntimeError("هیچ صندوق طلایی پیدا نشد. فیلدهای نمونه: {}".format(sample))
+        print("--- عیب‌یابی ---")
+        print("ردیف‌های دیده‌بان:", len(watch), "| ردیف‌های حقیقی/حقوقی:", len(clients),
+              "| ردیف‌های دارای «صندوق»:", etf_rows)
+        print("بدون داده‌ی حقیقی/حقوقی:", "، ".join(skipped) or "-")
+        for r in watch[:3]:
+            print("نمونه:", repr(r.get("lva")), "|", repr(r.get("lvc")))
+        shown = 0
+        for r in watch:
+            t = norm(" ".join(v for v in r.values() if isinstance(v, str)))
+            if "طلا" in t and shown < 6:
+                print("شامل طلا:", repr(r.get("lva")), "|", repr(r.get("lvc")))
+                shown += 1
+        if clients:
+            print("فیلدهای حقیقی/حقوقی:", sorted(clients[0].keys()))
+        raise RuntimeError("هیچ صندوق طلایی پیدا نشد (خروجی بالا را بفرستید)")
 
     funds.sort(key=lambda f: f["net"], reverse=True)
     return {
