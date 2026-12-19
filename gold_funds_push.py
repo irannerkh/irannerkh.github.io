@@ -56,10 +56,21 @@ def pick(d, *names):
 
 
 def num(v):
+    if isinstance(v, str):
+        v = v.replace(",", "").replace("\u066c", "").replace("\u066b", ".").strip()
     try:
         return float(v)
     except (TypeError, ValueError):
         return None
+
+
+def first_pos(row, *names):
+    """اولین فیلد عددیِ بزرگ‌تر از صفر"""
+    for n in names:
+        v = num(row.get(n))
+        if v and v > 0:
+            return v
+    return None
 
 
 def get(url, tries=3):
@@ -116,10 +127,12 @@ def build():
         matched.append((sym, row.get("pClosing"), row.get("pDrCotVal"), row.get("py"),
                         row.get("qTotCap"), row.get("qTotTran5J"), row.get("zTotTran"),
                         row.get("dEven"), row.get("hEven")))
-        price = num(pick(row, "pClosing", "pDrCotVal"))
-        prev = num(pick(row, "py", "yClose", "priceYesterday"))
-        value = num(pick(row, "qTotCap"))          # ریال
-        vol = num(pick(row, "qTotTran5J"))
+        price = first_pos(row, "pClosing", "pDrCotVal", "pcl", "yClose", "py")
+        prev = first_pos(row, "py", "yClose", "priceYesterday")
+        vol = first_pos(row, "qTotTran5J")
+        value = first_pos(row, "qTotCap")           # ریال
+        if not value and vol and price:
+            value = vol * price
         ct = by_code.get(str(row.get("insCode")))
         if not price or not value or value <= 0:
             continue                                # امروز معامله نشده
