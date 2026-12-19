@@ -265,14 +265,20 @@ if(GF){
 }
 
 /* ---- سکه، تتر و دلار: تغییر قیمت ---- */
-if(u&&u.items&&u.changes){
-  const mk=(key,name,unit)=>{if(!isNum(u.changes[key])||!isNum(u.items[key]))return;
-    M.push({n:name,ch:Number(u.changes[key]),thr:.3,per:"امروز",d:fa(u.items[key],0)+" تومان "+unit,k:1})};
-  mk("coin_new","سکه","(طرح جدید)");
-  const tk=["usdt","tether"].find(k=>isNum(u.items[k])&&isNum(u.changes[k]));
-  if(tk)mk(tk,"تتر","(بازار آزاد)");
-  const dk=["usd","dollar"].find(k=>isNum(u.items[k])&&isNum(u.changes[k]));
-  if(dk)mk(dk,"دلار","(بازار آزاد)");
+{
+  const it=(u&&u.items)||{}, cg=(u&&u.changes)||{};
+  const find=(names,re)=>names.find(k=>isNum(it[k]))||(re?Object.keys(it).find(k=>re.test(k)&&isNum(it[k])):undefined);
+  const card=(key,name,unit)=>{
+    if(key==null){M.push({n:name,ch:null,thr:.3,per:"امروز",d:"قیمت "+name+" در داده‌ها پیدا نشد",k:1});return}
+    const price=fa(it[key],0)+" تومان "+unit;
+    if(isNum(cg[key]))M.push({n:name,ch:Number(cg[key]),thr:.3,per:"امروز",d:price,k:1});
+    else M.push({n:name,ch:null,thr:.3,per:"امروز",d:price+"\nدرصد تغییر هنوز محاسبه نشده",k:1});
+  };
+  const ck=find(["coin_new"]);
+  if(ck!=null)card(ck,"سکه","(طرح جدید)");
+  card(find(["usdt","tether"],/usdt|tether/i),"تتر","(بازار آزاد)");
+  const dk=find(["usd","dollar"]);
+  if(dk!=null)card(dk,"دلار","(بازار آزاد)");
 }
 
 /* ---- cards ---- */
