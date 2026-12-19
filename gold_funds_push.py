@@ -32,10 +32,11 @@ SEED = {"عیار", "مثقال", "کهربا", "گوهر", "لوتوس", "نف�
 
 def _watch_urls():
     base = "https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup="
-    tail = "&showTraded=false&withBestLimits=true&hEven=0&RefID=0"
+    tail = "&showTraded=false&withBestLimits=false&hEven=0&RefID=0"
     raw = "&".join("paperTypes[{}]={}".format(i, i + 1) for i in range(9))
     enc = raw.replace("[", "%5B").replace("]", "%5D")
-    return [base + "&" + raw + tail, base + "&" + enc + tail, base + "&" + raw]
+    # اولی دقیقاً همان آدرسی است که bourse_push.py استفاده می‌کند
+    return [base + "&" + enc + tail, base + "&" + raw + tail, base + "&" + enc]
 
 
 MARKET_WATCH_URLS = _watch_urls()
