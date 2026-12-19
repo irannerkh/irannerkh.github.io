@@ -101,6 +101,7 @@ def build():
 
     funds, skipped = [], []
     etf_rows = 0
+    matched = []
     for row in watch:
         sym = norm(pick(row, "lVal18AFC", "lva"))
         name = norm(pick(row, "lVal30", "lvc"))
@@ -112,6 +113,9 @@ def build():
         if name and sym and len(name) < len(sym):   # نماد کوتاه‌تر از نام کامل است
             sym, name = name, sym
 
+        matched.append((sym, row.get("pClosing"), row.get("pDrCotVal"), row.get("py"),
+                        row.get("qTotCap"), row.get("qTotTran5J"), row.get("zTotTran"),
+                        row.get("dEven"), row.get("hEven")))
         price = num(pick(row, "pClosing", "pDrCotVal"))
         prev = num(pick(row, "py", "yClose", "priceYesterday"))
         value = num(pick(row, "qTotCap"))          # ریال
@@ -154,6 +158,10 @@ def build():
                 shown += 1
         if clients:
             print("فیلدهای حقیقی/حقوقی:", sorted(clients[0].keys()))
+        print("صندوق‌های طلای تطبیق‌یافته:", len(matched))
+        print("نماد | pClosing | pDrCotVal | py | qTotCap | حجم | تعداد معامله | تاریخ | ساعت")
+        for m in matched[:10]:
+            print(" | ".join(str(x) for x in m))
         raise RuntimeError("هیچ صندوق طلایی پیدا نشد (خروجی بالا را بفرستید)")
 
     funds.sort(key=lambda f: f["net"], reverse=True)
