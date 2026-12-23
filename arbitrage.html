@@ -148,17 +148,19 @@ function render(){
   }).join('');
 }
 function load(){
-  Promise.allSettled(EX.map(function(x){return x.get()})).then(function(r){
-    var bad=[];
-    r.forEach(function(v,i){
-      // a failed exchange is cleared so stale prices are never compared
-      data[EX[i].id]=v.status==='fulfilled'?v.value:{};
-      if(!Object.keys(data[EX[i].id]).length)bad.push(EX[i].n);
+  var done=0,bad=[];
+  function status(){
+    $('status').textContent=(done<EX.length?'در حال دریافت… ':'آخرین به‌روزرسانی: '+new Date().toLocaleTimeString('fa-IR')+' | ')+'جواب‌داده: '+fa.format(done-bad.length)+' از '+fa.format(EX.length)+(bad.length?' | در دسترس نیست: '+bad.join('، '):'');
+  }
+  status();
+  Promise.all(EX.map(function(x){
+    // a failed exchange is cleared so stale prices are never compared
+    return x.get().catch(function(){return {}}).then(function(q){
+      data[x.id]=q;done++;
+      if(!Object.keys(q).length)bad.push(x.n);
+      status();render();
     });
-    $('status').textContent='آخرین به‌روزرسانی: '+new Date().toLocaleTimeString('fa-IR')+' | '+fa.format(EX.length-bad.length)+' صرافی از '+fa.format(EX.length)+(bad.length?' | در دسترس نیست: '+bad.join('، '):'');
-    render();
-    setTimeout(load,30000);
-  });
+  })).then(function(){setTimeout(load,30000)});
 }
 load();
 })();
