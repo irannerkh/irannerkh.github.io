@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختلاف قیمت ارز دیجیتال بین صرافی‌های ایران | ایران نرخ</title>
+<meta name="description" content="مقایسه‌ی قیمت خرید و فروش ارزهای دیجیتال در نوبیتکس، والکس، بیت‌پین، رمزینکس، تبدیل، او‌ام‌پی‌فینکس و اکسیر، با محاسبه‌ی اختلاف بعد از کارمزد.">
+<link rel="canonical" href="https://irannerkh.github.io/arbitrage.html">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/nav.css">
+<style>
+.fees{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.fees input{width:90px;direction:ltr}
+.fees label{display:block}
+select{font:inherit;padding:4px 8px}
+summary{cursor:pointer;margin-bottom:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+.tbl th,.tbl td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:right}
+.tbl th{color:var(--muted);font-weight:400;font-size:.8rem}
+.up{color:#5fd38d}.down{color:#ff8a7a}
+.wrap{overflow-x:auto}
+</style>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-MYPHGXXE44"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-MYPHGXXE44');</script>
+</head>
+<body>
+<main>
+<h1>اختلاف قیمت بین صرافی‌ها</h1>
+<p class="lead">خرید از یک صرافی و فروش در دیگری، بعد از کسر کارمزد.</p>
+<details><summary>کارمزد صرافی‌ها (٪)</summary><div class="fees" id="fees"></div></details>
+<p class="hint" id="status">در حال دریافت قیمت‌ها…</p>
+<div class="wrap"><table class="tbl"><thead><tr><th>ارز</th><th>مسیر</th><th>خرید (تومان)</th><th>فروش (تومان)</th><th>سود خالص</th></tr></thead><tbody id="rows"></tbody></table></div>
+<h2>قیمت در همه‌ی صرافی‌ها</h2>
+<label>ارز: <select id="coin"></select></label>
+<div class="wrap"><table class="tbl"><thead><tr><th>صرافی</th><th>خرید (تومان)</th><th>فروش (تومان)</th></tr></thead><tbody id="all"></tbody></table></div>
+<p class="note">کارمزدها پیش‌فرض تقریبی هستند؛ کارمزد سطح حساب خودتان را وارد کنید. فقط بهترین قیمت دفتر سفارش حساب شده و حجم موجود در آن قیمت، هزینه‌ی انتقال و محدودیت‌های خرید و برداشت در نظر گرفته نشده است. عدد مثبت تضمین سود نیست. این صفحه توصیه‌ی مالی نیست.</p>
+</main>
+<script defer src="/nav.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var COINS={usdt:'تتر',btc:'بیت‌کوین',eth:'اتریوم',sol:'سولانا',xrp:'ریپل',doge:'دوج‌کوین',trx:'ترون',ada:'کاردانو',ton:'تون‌کوین',bnb:'بایننس‌کوین'};
+var K=Object.keys(COINS);
+var fa=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0});
+function json(u){
+  var c=new AbortController(),t=setTimeout(function(){c.abort()},10000);
+  return fetch(u,{signal:c.signal,cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).finally(function(){clearTimeout(t)});
+}
+function nums(a){return (a||[]).map(function(x){return +(Array.isArray(x)?x[0]:x.price)}).filter(function(v){return v>0})}
+// best prices from a book; div=10 turns rial into toman
+function book(asks,bids,div){
+  var a=nums(asks),b=nums(bids);
+  if(!a.length||!b.length)return null;
+  var ask=Math.min.apply(null,a),bid=Math.max.apply(null,b);
+  if(ask<bid){ask=Math.min.apply(null,b);bid=Math.max.apply(null,a)} // some APIs swap the two sides
+  return {ask:ask/div,bid:bid/div};
+}
+function each(fn){
+  var o={};
+  return Promise.allSettled(K.map(function(k){return fn(k).then(function(q){if(q)o[k]=q})})).then(function(){return o});
+}
+function pick(fn){var o={};K.forEach(function(k){var q=fn(k);if(q)o[k]=q});return o}
+var rzIds=null;
+function ramzinexIds(){
+  if(rzIds)return Promise.resolve(rzIds);
+  return json('https://publicapi.ramzinex.com/exchange/api/v1.0/exchange/pairs').then(function(j){
+    var o={};
+    function sym(s){return String((s&&s.en)||s||'').toLowerCase()}
+    (j.data||[]).forEach(function(p){if(sym(p.quote_currency_symbol)==='irr')o[sym(p.base_currency_symbol)]=p.pair_id||p.id});
+    rzIds=o;return o;
+  });
+}
+var EX=[
+{id:'nobitex',n:'نوبیتکس',fee:0.25,get:function(){
+  return json('https://apiv2.nobitex.ir/market/stats?srcCurrency='+K.join(',')+'&dstCurrency=rls').then(function(j){
+    return pick(function(k){var s=j.stats[k+'-rls'];return s&&!s.isClosed&&s.bestSell>0&&s.bestBuy>0?{ask:s.bestSell/10,bid:s.bestBuy/10}:null});
+  });
+}},
+{id:'wallex',n:'والکس',fee:0.25,get:function(){
+  return json('https://api.wallex.ir/v1/markets').then(function(j){
+    return pick(function(k){var s=j.result.symbols[k.toUpperCase()+'TMN'];return s&&+s.stats.askPrice>0&&+s.stats.bidPrice>0?{ask:+s.stats.askPrice,bid:+s.stats.bidPrice}:null});
+  });
+}},
+{id:'bitpin',n:'بیت‌پین',fee:0.35,get:function(){
+  return each(function(k){return json('https://api.bitpin.market/api/v1/mth/orderbook/'+k.toUpperCase()+'_IRT/').then(function(j){return book(j.asks,j.bids,1)})});
+}},
+{id:'ramzinex',n:'رمزینکس',fee:0.25,get:function(){
+  return ramzinexIds().then(function(ids){
+    return each(function(k){
+      if(!ids[k])return Promise.resolve(null);
+      return json('https://publicapi.ramzinex.com/exchange/api/v1.0/exchange/orderbooks/'+ids[k]+'/buys_sells').then(function(j){return book(j.data.sells,j.data.buys,10)});
+    });
+  });
+}},
+{id:'tabdeal',n:'تبدیل',fee:0.25,get:function(){
+  return each(function(k){return json('https://api1.tabdeal.org/api/v1/depth?symbol='+k.toUpperCase()+'IRT').then(function(j){return book(j.asks,j.bids,1)})});
+}},
+{id:'ompfinex',n:'او‌ام‌پی‌فینکس',fee:0.35,get:function(){
+  return json('https://api.ompfinex.com/v1/orderbook').then(function(j){
+    var d=j.data||j;
+    return pick(function(k){var s=d[k.toUpperCase()+'IRR'];return s?book(s.asks,s.bids,10):null});
+  });
+}},
+{id:'exir',n:'اکسیر',fee:0.35,get:function(){
+  return json('https://api.exir.io/v2/orderbooks').then(function(j){
+    return pick(function(k){var s=j[k+'-irt'];return s?book(s.asks,s.bids,1):null});
+  });
+}}
+];
+var data={};
+try{var saved=JSON.parse(localStorage.getItem('arbFees'))||{}}catch(e){saved={}}
+EX.forEach(function(x){
+  var l=document.createElement('label');
+  l.innerHTML=x.n+' <input type="number" step="0.05" min="0" id="f-'+x.id+'">';
+  $('fees').appendChild(l);
+  var i=$('f-'+x.id);i.value=x.id in saved?saved[x.id]:x.fee;
+  i.addEventListener('input',function(){saved[x.id]=i.value;try{localStorage.setItem('arbFees',JSON.stringify(saved))}catch(e){}render()});
+});
+K.forEach(function(k){$('coin').add(new Option(COINS[k],k))});
+$('coin').addEventListener('change',render);
+function fee(id){return +$('f-'+id).value||0}
+// quotes for one coin, without ones far from the median (wrong unit or dead market)
+function quotes(k){
+  var l=EX.filter(function(x){return data[x.id]&&data[x.id][k]}).map(function(x){var q=data[x.id][k];return {x:x,ask:q.ask,bid:q.bid}});
+  var m=l.map(function(q){return (q.ask+q.bid)/2}).sort(function(a,b){return a-b});
+  var med=(m[Math.floor((m.length-1)/2)]+m[Math.ceil((m.length-1)/2)])/2;
+  return l.filter(function(q){return Math.abs((q.ask+q.bid)/2/med-1)<0.2});
+}
+function render(){
+  var list=[];
+  K.forEach(function(k){
+    var l=quotes(k),best=null;
+    l.forEach(function(b){l.forEach(function(s){
+      if(b===s)return;
+      var p=(s.bid*(1-fee(s.x.id)/100))/(b.ask*(1+fee(b.x.id)/100))*100-100;
+      if(!best||p>best.p)best={k:k,path:b.x.n+' ← '+s.x.n,buy:b.ask,sell:s.bid,p:p};
+    })});
+    if(best)list.push(best);
+  });
+  list.sort(function(a,b){return b.p-a.p});
+  $('rows').innerHTML=list.map(function(r){
+    return '<tr><td>'+COINS[r.k]+'</td><td>'+r.path+'</td><td>'+fa.format(r.buy)+'</td><td>'+fa.format(r.sell)+'</td><td class="'+(r.p>0?'up':'down')+'"><bdi dir="ltr">'+(r.p>0?'+':'')+r.p.toFixed(2)+'%</bdi></td></tr>';
+  }).join('');
+  var l=quotes($('coin').value).sort(function(a,b){return a.ask-b.ask});
+  var hi=Math.max.apply(null,l.map(function(q){return q.bid}));
+  $('all').innerHTML=l.map(function(q,i){
+    return '<tr><td>'+q.x.n+'</td><td'+(i===0?' class="up"':'')+'>'+fa.format(q.ask)+'</td><td'+(q.bid===hi?' class="up"':'')+'>'+fa.format(q.bid)+'</td></tr>';
+  }).join('');
+}
+function load(){
+  Promise.allSettled(EX.map(function(x){return x.get()})).then(function(r){
+    var bad=[];
+    r.forEach(function(v,i){
+      // a failed exchange is cleared so stale prices are never compared
+      data[EX[i].id]=v.status==='fulfilled'?v.value:{};
+      if(!Object.keys(data[EX[i].id]).length)bad.push(EX[i].n);
+    });
+    $('status').textContent='آخرین به‌روزرسانی: '+new Date().toLocaleTimeString('fa-IR')+' | '+fa.format(EX.length-bad.length)+' صرافی از '+fa.format(EX.length)+(bad.length?' | در دسترس نیست: '+bad.join('، '):'');
+    render();
+    setTimeout(load,30000);
+  });
+}
+load();
+})();
+</script>
+</body>
+</html>

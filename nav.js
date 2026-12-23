@@ -1,7 +1,7 @@
 (function(){
 if(window.__ix)return;window.__ix=1;
 var L=[['/','خانه'],['/prices.html','قیمت‌ها'],['/bourse.html','بورس'],['/crypto.html','ارز دیجیتال'],['/chart.html','نمودارها'],['/analysis.html','تحلیل و اخبار'],['/dealers.html','همکاران'],['/tools.html','ابزارها']];
-var X=[['/bubble.html','حباب سکه و طلا'],['/gold-calculator.html','ماشین‌حساب خرید و فروش طلا'],['/forex.html','فارکس: ریسک و سود و زیان'],['https://t.me/Irannerkhh_bot','ربات تلگرام'],['https://t.me/irannerkhh1','کانال تلگرام'],['https://www.instagram.com/irannerkhh/','اینستاگرام']];
+var X=[['/arbitrage.html','اختلاف قیمت صرافی‌ها'],['/bubble.html','حباب سکه و طلا'],['/gold-calculator.html','ماشین‌حساب خرید و فروش طلا'],['/forex.html','فارکس: ریسک و سود و زیان'],['https://t.me/Irannerkhh_bot','ربات تلگرام'],['https://t.me/irannerkhh1','کانال تلگرام'],['https://www.instagram.com/irannerkhh/','اینستاگرام']];
 var p=location.pathname.replace(/index\.html$/,'');
 function on(h){if(h==='/')return p==='/'||p==='';if(h==='/analysis.html')return p.indexOf('/analysis')===0||p.indexOf('/posts/')===0;return p.indexOf(h.replace('.html',''))===0}
 var I={home:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',news:'<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',tg:'<path d="M21 4L3 11l6 2 2 6 3-4 5 3z"/>',ig:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/>'};
